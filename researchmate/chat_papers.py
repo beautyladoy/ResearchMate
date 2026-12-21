@@ -3,12 +3,49 @@ import base64
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from xml.etree import ElementTree
 import zipfile
 
 
 def text_input(text):
     return {"type": "text", "text": text, "text_elements": []}
+
+
+def bundled_pdf():
+    return (Path(sys.executable).parent / "pypdfium2_raw" / "pdfium.dll").is_file()
+
+
+def pdfium(path, mode, first, last):
+    try:
+        result = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).with_name("pdf_backend.py")),
+                                str(path), mode, str(first), str(last)],
+                                stdin=subprocess.DEVNULL, capture_output=True,
+                                timeout=120, creationflags=subprocess.CREATE_NO_WINDOW)
+    except subprocess.TimeoutExpired:
+        raise ValueError("PDF 读取超时。") from None
+    if result.returncode:
+        raise ValueError("无法打开 PDF，请检查文件是否完整或受密码保护。")
+    return result.stdout
+
+
+def pdf_text(path, first=1, last=None):
+    if bundled_pdf():
+        return pdfium(path, "text", first, last or 2147483647)
+    limits = ["-f", str(first)] + (["-l", str(last)] if last else [])
+    return poppler("pdftotext", ["-enc", "UTF-8", *limits, str(path), "-"])
+
+
+def scan_page(path, n):
+    if bundled_pdf():
+        image = pdfium(path, "image", n, n)
+        if image.startswith(b"\x89PNG"):
+            return "image/png", image
+    else:
+        image = poppler("pdftoppm", ["-f", str(n), "-l", str(n), "-singlefile", "-scale-to", "1800", "-jpeg", str(path)])
+        if image.startswith(b"\xff\xd8"):
+            return "image/jpeg", image
+    raise ValueError(f"无法读取扫描页 {n}。")
 
 
 def poppler(tool, args):
@@ -27,7 +64,7 @@ def batches(path):
     path = Path(path)
     ext = path.suffix.lower()
     if ext == ".pdf":
-        pages = poppler("pdftotext", ["-enc", "UTF-8", str(path), "-"]).decode("utf-8-sig").split("\f")
+        pages = pdf_text(path).decode("utf-8-sig").split("\f")
         if pages and not pages[-1].strip():
             pages.pop()
     elif ext == ".docx":
@@ -55,10 +92,8 @@ def batches(path):
             if group and (images >= 3 or size > 36000):
                 yield group
                 group, size, images = [], 0, 0
-            jpg = poppler("pdftoppm", ["-f", str(n), "-l", str(n), "-singlefile", "-scale-to", "1800", "-jpeg", str(path)])
-            if not jpg.startswith(b"\xff\xd8"):
-                raise ValueError(f"无法读取扫描页 {n}。")
-            group.extend([text_input(prefix), {"type": "image", "url": "data:image/jpeg;base64," + base64.b64encode(jpg).decode()}])
+            mime, image = scan_page(path, n)
+            group.extend([text_input(prefix), {"type": "image", "url": f"data:{mime};base64," + base64.b64encode(image).decode()}])
             images += 1
         else:
             for pos in range(0, len(body.strip()), 36000):

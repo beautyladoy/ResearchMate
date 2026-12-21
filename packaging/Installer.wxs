@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.ProductCode)" UpgradeCode="B827BBA8-C587-4806-B2E8-69B843285140"
+           Version="$(var.Version)" Manufacturer="ResearchMate contributors"
+           Name="ResearchMate" Language="1033" Codepage="1252">
+    <Package InstallerVersion="500" Platform="x64" Compressed="yes" InstallScope="perUser"
+             InstallPrivileges="limited" Description="ResearchMate for Windows" />
+    <MajorUpgrade Schedule="afterInstallInitialize"
+      DowngradeErrorMessage="A newer version of ResearchMate is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+    <Icon Id="ResearchMate.ico" SourceFile="$(var.Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="ResearchMate.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="INSTALLDIR">
+      <RegistrySearch Id="PreviousLocation" Root="HKCU" Key="Software\ResearchMate\Setup"
+                      Name="InstallPath" Type="raw" Win64="yes" />
+    </Property>
+    <Property Id="MSIDISABLERMRESTART" Value="1" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLDIR" Name="ResearchMateApp">
+          <?include payload.wxi?>
+        </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopLink" Guid="AC96EA01-174C-472F-8A0A-34983835B16D" Win64="yes">
+          <Shortcut Id="DesktopShortcut" Name="ResearchMate" Icon="ResearchMate.ico"
+            Target="[INSTALLDIR]ResearchMate.exe" WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" Key="Software\ResearchMate\Setup" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="MenuLink" Guid="FE39D0C8-E1CE-47DE-92F9-0C0696A58461" Win64="yes">
+          <Shortcut Id="MenuShortcut" Name="ResearchMate" Icon="ResearchMate.ico"
+            Target="[INSTALLDIR]ResearchMate.exe" WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" Key="Software\ResearchMate\Setup" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\ResearchMate\Setup" Name="InstallPath" Type="string" Value="[INSTALLDIR]" />
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Title="ResearchMate" Level="1">
+      <ComponentRef Id="DesktopLink" />
+      <ComponentRef Id="MenuLink" />
+      <?include components.wxi?>
+    </Feature>
+  </Product>
+</Wix>

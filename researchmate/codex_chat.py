@@ -181,7 +181,7 @@ class Client:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, limit=32*1024*1024,
             creationflags=subprocess.CREATE_NO_WINDOW,env=codex_environment())
         self.reader = asyncio.create_task(self.receive())
-        await self.rpc("initialize", {"clientInfo":{"name":"researchmate","title":"ResearchMate","version":"0.2.0"},
+        await self.rpc("initialize", {"clientInfo":{"name":"researchmate","title":"ResearchMate","version":"0.3.0"},
                                       "capabilities":{"experimentalApi":True}})
         self.write({"method":"initialized"})
 

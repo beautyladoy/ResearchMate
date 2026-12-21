@@ -8,3 +8,5 @@
 *.svg text eol=lf
 *.min.js -text
 *.png binary
+*.ico binary
+*.wxs text eol=lf

@@ -9,6 +9,7 @@ import tempfile
 
 from .codex_chat import Client, codex_path
 from .providers import list_models
+from .chat_papers import bundled_pdf
 
 
 def available(program):
@@ -27,8 +28,16 @@ def inventory():
         codex = Path(codex_path()).is_file()
     except (ValueError, OSError, subprocess.TimeoutExpired):
         codex = False
+    runtime = (Path(sys.executable).parent / "python314._pth").is_file()
+    pdfium = bundled_pdf()
+    if pdfium:
+        try:
+            import pypdfium2
+        except (ImportError, OSError):
+            pdfium = False
     return dict(python=sys.version.split()[0], compatible=sys.version_info >= (3, 11),
-                codex=codex, pdftotext=available("pdftotext"), pdftoppm=available("pdftoppm"))
+                runtime=runtime, pdfium=pdfium, codex=codex,
+                pdftotext=pdfium or available("pdftotext"), pdftoppm=pdfium or available("pdftoppm"))
 
 
 async def account():

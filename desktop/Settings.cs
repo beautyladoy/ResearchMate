@@ -17,6 +17,8 @@ internal sealed partial class ToolbarHost
         public string openaiProtected = "";
         public string deepseekProtected = "";
         public bool completed = false;
+        public string repository = DefaultRepository();
+        public bool autoCheck = false;
     }
     ServiceOptions settings = new ServiceOptions();
     string OptionsFile {get {return Path.Combine(Profile,"services.json");}}
@@ -58,6 +60,7 @@ internal sealed partial class ToolbarHost
             }
         } catch(Exception) {Post(new {type="operationError",operation="loadServices"});}
         PublishServices(false);
+        AutoCheck();
     }
     void PublishServices(bool saved) {
         var s=settings;
@@ -65,7 +68,7 @@ internal sealed partial class ToolbarHost
         DeepSeek.Model=s.deepseekModel;
         tray.ContextMenuStrip.Items[0].Text=s.language=="en"?"Open ResearchMate":"打开 ResearchMate";
         tray.ContextMenuStrip.Items[1].Text=s.language=="en"?"Quit":"退出";
-        Post(new {type="services",saved,s.language,s.provider,s.completed,s.openaiModel,s.deepseekModel,
+        Post(new {type="services",saved,s.language,s.provider,s.completed,s.repository,s.autoCheck,version=CurrentRelease.ToString(),s.openaiModel,s.deepseekModel,
                   openaiSource=SourceOf("openai"),deepseekSource=SourceOf("deepseek")});
     }
     void SaveServices(Dictionary<string,object> data) {
@@ -78,8 +81,11 @@ internal sealed partial class ToolbarHost
                 deepseekModel=ModelId((string)data["deepseekModel"]),
                 openaiProtected=Protect((string)data["openaiKey"],settings.openaiProtected),
                 deepseekProtected=Protect((string)data["deepseekKey"],settings.deepseekProtected),
+                repository=((string)data["repository"]??"").Trim(),
+                autoCheck=(bool)data["autoCheck"],
                 completed=true
             };
+            if((next.autoCheck || next.repository!="") && !ReleaseFeed.Valid(next.repository)) throw new ArgumentException("badRepository");
             if(!Api(next.provider) && next.provider!="codex") throw new ArgumentException();
             File.WriteAllText(tmp,json.Serialize(next),Utf8);
             if(File.Exists(OptionsFile)) File.Replace(tmp,OptionsFile,null);
@@ -89,7 +95,7 @@ internal sealed partial class ToolbarHost
             PublishServices(true);
             if(settings.provider=="codex") Preferences();
         } catch(Exception ex) {
-            string error=ex.Message=="badModel" || ex.Message=="badKey"?ex.Message:"saveFailed";
+            string error=ex.Message=="badRepository" || ex.Message=="badModel" || ex.Message=="badKey"?ex.Message:"saveFailed";
             Post(new {type="saveFailed",error});
         } finally {try {File.Delete(tmp);} catch(IOException) {} catch(UnauthorizedAccessException) {}}
     }

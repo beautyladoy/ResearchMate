@@ -14,7 +14,7 @@ import unicodedata
 from urllib.parse import unquote, urlsplit
 import winreg
 
-from .chat_papers import poppler
+from .chat_papers import pdf_text
 from . import paper_library
 
 def norm(s):
@@ -175,7 +175,7 @@ def init(profile):
 def index_pdf(profile, doc, path, rev):
     start=time.monotonic()
     try:
-        data=poppler("pdftotext",["-enc","UTF-8","-l","1500",str(path),"-"])
+        data=pdf_text(path, last=1500)
         if len(data)>32*1024*1024: raise ValueError()
         pages=data.decode('utf-8-sig','replace').split('\f')
         if pages and not pages[-1].strip():pages.pop()
@@ -229,7 +229,7 @@ def context(profile, paper, question):
         scores=[]
         if status=='indexing' and path and not selection:
             first=str(page or 1)
-            single=poppler("pdftotext",["-f",first,"-l",first,"-enc","UTF-8",path,"-"])
+            single=pdf_text(path, int(first), int(first))
             body=single.decode("utf8","replace").strip()
             if body:scores.append((1000,int(first),body))
         if status=='ready':

@@ -13,15 +13,16 @@ import tempfile
 import aiohttp
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / 'dist/ResearchMate/ResearchMate.exe'
+APP = Path(os.environ.get('RESEARCHMATE_TEST_APP') or ROOT / 'dist/ResearchMate/ResearchMate.exe')
 
 
 async def exercise(home, http, reopen=False, offline=False):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
-    env=dict(os.environ, RESEARCHMATE_HOME=str(home), RESEARCHMATE_PYTHON=sys.executable,
+    env=dict(os.environ, RESEARCHMATE_HOME=str(home),
              WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f'--remote-debugging-port={port}')
+    env.pop('RESEARCHMATE_PYTHON',None)
     if offline:
         home.mkdir(exist_ok=True)
         env["RESEARCHMATE_PYTHON"] = str(home / "missing-python.exe")
@@ -92,7 +93,7 @@ async def exercise(home, http, reopen=False, offline=False):
         await wait("!el('setup').hidden && el('envRows').children.length===5")
         await wait("!el('rescan').disabled")
         if offline:
-            assert await js("el('envRows').children[1].dataset.state==='help'")
+            assert await js("el('envRows').children[1].dataset.state==='help' && !!el('envRows').children[1].querySelector('button')")
             await js("click('setupSkip')")
             await wait("el('setup').hidden && services.completed")
             await js("click('todoButton');el('todoTitle').value='Offline';click('todoSave')")
@@ -100,7 +101,18 @@ async def exercise(home, http, reopen=False, offline=False):
             print('PASS missing Python, skip setup and offline tasks')
             return
         await snap('welcome')
-        assert await js("el('envRows').children[1].dataset.state==='ok'")
+        assert await js("el('envRows').children[1].dataset.state==='ok' && el('envRows').innerText.includes('随应用提供') && el('envRows').innerText.includes('内置')")
+        await js("click('releaseTab')")
+        await snap('updates')
+        assert await js("!el('autoCheck').checked")
+        await js("""window.setRepo=v=>{el('repository').value=v;el('repository').dispatchEvent(new Event('input'))};
+          setRepo('example/../../bad');click('setupSave')""")
+        await wait("!el('setupError').hidden && el('checkNow').disabled")
+        await js("""setRepo('example/researchmate');click('autoCheck');
+          chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'releaseResult',repository:'example/researchmate',latest:'0.4.0',available:true}}))""")
+        assert await js("!el('openRelease').hidden && el('releaseStatus').innerText.includes('0.4.0')")
+        await js("setRepo('');click('envTab')")
+        assert await js("!el('autoCheck').checked && el('autoCheck').disabled")
         await js("""window.changeLanguage=value=>{el('setupLanguage').value=value;el('setupLanguage').dispatchEvent(new Event('change'))};
           changeLanguage('en');click('setupSave');document.querySelector('[data-provider=openai]').click();click('testService')""")
         await wait("el('probeStatus').innerText.includes('API key')")

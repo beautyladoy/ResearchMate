@@ -1,6 +1,9 @@
 /.cache/
 /dist/
 /build/
+*.msi
+*.wixobj
+*.wixpdb
 *.exe
 *.dll
 *.pdb

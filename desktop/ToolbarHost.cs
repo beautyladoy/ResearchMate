@@ -16,8 +16,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyTitle("ResearchMate")]
 [assembly: System.Reflection.AssemblyProduct("ResearchMate")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
 
 internal sealed partial class ToolbarHost : Form
 {
@@ -309,6 +309,7 @@ internal sealed partial class ToolbarHost : Form
     {
 
         Profile=root;
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         cache=Path.Combine(Profile,"cache");
         Directory.CreateDirectory(cache);
         placement=Path.Combine(Profile,"toolbar-bounds.txt");
@@ -361,6 +362,8 @@ internal sealed partial class ToolbarHost : Form
     }
     ProcessStartInfo Service(string role) {
         var python=Environment.GetEnvironmentVariable("RESEARCHMATE_PYTHON");
+        var embedded=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime","python.exe");
+        if(String.IsNullOrWhiteSpace(python) && File.Exists(embedded)) python=embedded;
         if(String.IsNullOrWhiteSpace(python)) {
             foreach(var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')) {
                 var folder=dir.Trim().Trim('"');
@@ -621,6 +624,10 @@ internal sealed partial class ToolbarHost : Form
 
                 Preferences();
                 LoadServices();
+            } else if(kind=="checkRelease") {
+                CheckRelease((string)data["repository"],false);
+            } else if(kind=="openResource") {
+                OpenResource((string)data["resource"],data.ContainsKey("repository")?(string)data["repository"]:null);
             } else if(kind=="saveServices") {
                 SaveServices(data);
             } else if(kind=="checkService") {
@@ -715,6 +722,7 @@ internal sealed partial class ToolbarHost : Form
             web.WebResourceRequested+=(s,e)=>{
                 string path=new Uri(e.Request.Uri).AbsolutePath;
                 string mime=path=="/index.html"?"text/html":path=="/app.css" || path=="/settings.css"?"text/css":path=="/locale.js" || path=="/settings.js" || path=="/app.js" || path=="/commands.js" || path=="/companion.js" || path=="/tasks.js" || path=="/idea-fusion.js" || path=="/ideas.js" || path=="/task-language.js" || path=="/chat.js" || path=="/chat-markdown.js" || path=="/markdown-it.min.js" || path=="/katex.min.js"?"text/javascript":null;
+                if(path=="/mark.png") mime="image/png";
                 if(path=="/mint.svg" || path=="/peach.svg") mime="image/svg+xml";
                 if(mime!=null) {
                     try {
@@ -735,7 +743,7 @@ internal sealed partial class ToolbarHost : Form
             timer.Tick+=(s,e)=>{ if(gesture==null) SaveBounds();if(ready && !exiting) CheckReminder(); };
             timer.Start();
         } catch(Exception err) {
-            MessageBox.Show("无法启动界面，请确认已安装 WebView2。\n"+err.Message,Text);
+            if(MessageBox.Show("请检查 Microsoft Edge WebView2 Runtime。打开微软安装页面？\nOpen Microsoft’s WebView2 installer page?\n\n"+err.Message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Warning)==DialogResult.Yes) OpenResource("webview");
             Close();
         }
     }

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>ResearchMate · Tour</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#faf9ff;color:#23213c;font:16px/1.6 "Segoe UI Variable","Microsoft YaHei UI",sans-serif}
+main{max-width:1120px;margin:auto;padding:34px clamp(20px,5vw,68px)}header,footer,nav{display:flex;align-items:center;gap:12px}header{font-size:19px;font-weight:650}
+header img{width:38px}header small{font-weight:500;color:#766d90}button{font:inherit;border:0;background:transparent;cursor:pointer;color:inherit;font-size:14px;font-weight:550;border-radius:12px;padding:10px 14px}
+button:is(:hover,:focus-visible){background:#ebe5fa}#language{margin-left:auto;border:1px solid #d6d0e8}
+section{display:grid;grid-template-columns:37% 1fr;gap:5%;align-items:center;min-height:68vh;margin:30px 0}
+output{letter-spacing:3px;color:#7450b5;font-weight:700;font-size:13px}h1{font-size:clamp(30px,3vw,43px);line-height:1.25;letter-spacing:-1px;margin:14px 0}p{line-height:1.9;color:#5c5774}
+figure{margin:0;background:linear-gradient(145deg,#d5f5ef,#e6dcff 65%,#ffebff);border-radius:34px;padding:clamp(18px,4vw,48px);min-height:500px;display:grid;align-items:center}
+figure img{width:100%;max-height:470px;object-fit:contain;filter:drop-shadow(0 14px 16px #35205220)}nav{flex-wrap:wrap;gap:4px}nav button[aria-current=step],#next{color:white;background:#6946aa}
+footer{border-top:1px solid #e1dbee;padding-top:18px;justify-content:space-between}#previous{margin-left:auto}
+@media(max-width:780px){section{display:block}figure{min-height:260px;margin-top:20px}footer{flex-wrap:wrap}nav{width:100%}nav button{padding:6px}header small{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../ui/mark.png" alt="">ResearchMate <small>0.3.0</small><button id="language">English</button></header>
+<section aria-live="polite"><div><output></output><h1></h1><p></p></div><figure><img id="screen" alt=""></figure></section>
+<footer><nav></nav><button id="previous">←</button><button id="next"></button></footer>
+</main>
+<script>
+const steps=[
+["welcome","开始","Start","第一次打开","Get started","安装后，从桌面打开助手。内置 Python 和 PDF 引擎，点「稍后配置」就能离线记录想法。","Open the app from your desktop. Python and PDFium come with it. Choose Set up later to start offline."],
+["english-commands","命令","Commands","一句话，五种操作","Five commands","在浮窗里按 Ctrl + K。输入 \\i 后按 Tab 补全 \\idea，或用 \\find 在本地灵感和文献中搜索。","Press Ctrl + K inside the toolbar. Type \\i and press Tab to complete \\idea. Try \\find to search local notes and papers."],
+["answer","问答","Ask","带着问题读论文","Read with a question","关联 PDF 只在本机建索引。提问时，相关片段会交给你选择的模型。回形针可发送整份文献。图中是模拟回答。","Link a PDF to index it locally. Asking shares relevant excerpts with your provider. The paperclip can send the entire document. This reply is simulated."],
+["ideas","灵感","Ideas","把方法留给下一次实验","Reuse what works","把回答摘录为灵感，加入项目和验证计划。下次打开「今日回顾」，记录哪些方法值得再试。","Save a response as an idea, assign it to a project and add a test plan. Revisit it in Review to decide what to try again."],
+["tasks","待办","Tasks","安排一次验证","Plan a follow-up","把验证步骤变成待办，设定时间和重复规则。保持助手运行，提醒才能准时出现。","Turn the next experiment into a task. Set a schedule and keep the app running to receive reminders."],
+["updates","更新","Updates","自己决定何时更新","Stay in control","在「关于与更新」中配置可信的公开仓库。可以只手动检查，也可以每天检查一次。下载和安装由你决定。","Add a trusted public GitHub repository. Check manually or once daily on startup. You choose whether to download and install."]
+];
+const get=s=>document.querySelector(s);
+let en=0,i=0;
+function show(n){
+ i=(n+steps.length)%steps.length;
+ const page=steps[i];
+ get("html").lang=en?"en":"zh-CN";
+ get("output").textContent="0"+(i+1)+" / 06";
+ get("h1").textContent=page[3+en];get("p").textContent=page[5+en];
+ get("#screen").src=page[0]+".png";get("#screen").alt=page[3+en];
+ get("#language").textContent=en?"简体中文":"English";
+ get("#previous").setAttribute("aria-label",en?"Previous":"上一步");
+ get("#next").textContent=(i===5?(en?"Restart":"再看一次"):(en?"Next":"下一步"))+"  →";
+ get("nav").replaceChildren(...steps.map((row,k)=>{
+  const b=document.createElement("button");b.textContent=row[1+en];b.onclick=()=>show(k);
+  if(i===k)b.setAttribute("aria-current","step");return b;
+ }));
+}
+get("#next").onclick=()=>show(i+1);get("#previous").onclick=()=>show(i-1);
+get("#language").onclick=()=>{en=1-en;show(i)};
+document.onkeydown=e=>{if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1)};
+show(0);
+</script>
+</body>
+</html>
