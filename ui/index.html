@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchMate</title><link rel="stylesheet" href="app.css"><style id="live-theme"></style></head>
+<body data-mode="idle" data-fold="full">
+<header id="strip" tabindex="0" aria-label="ResearchMate，拖动空白处移动" title="拖动移动">
+  <button id="grip" class="grip" type="button" aria-label="收起为悬浮头像" aria-expanded="true" title="双击头像收起">
+    <span class="companion" aria-hidden="true">
+      <span class="companion-head">
+        <img src="mint.svg" alt="" draggable="false">
+        <svg class="companion-face" viewBox="0 0 192 192" fill="none">
+          <g class="eyelids" visibility="hidden">
+            <g><path class="lid" fill="#ffd5be"/><path class="lash" stroke="#321e35" stroke-width="4.7" stroke-linecap="round"/></g>
+            <g transform="translate(191 0) scale(-1 1)"><path class="lid" fill="#ffd5be"/><path class="lash" stroke="#321e35" stroke-width="4.7" stroke-linecap="round"/></g>
+          </g>
+          <path class="star-eyes" fill="#ffed8c" stroke="#8a5019" stroke-width="1.5" visibility="hidden" d="M71 108l4 9 8 3-8 4-4 10-4-10-8-4 8-3z M120 108l4 9 8 3-8 4-4 10-4-10-8-4 8-3z"/>
+        </svg>
+      </span>
+      <span class="companion-sign"></span>
+    </span>
+  </button>
+  <div id="context"><strong id="contextTitle">ResearchMate</strong><small id="contextDetail">已就绪</small></div>
+  <button id="chatButton" class="rail-action" type="button" title="Codex 对话" aria-label="Codex 对话" aria-controls="chatPane" aria-expanded="false" data-glyph="ask">提问</button>
+  <button id="ideaButton" class="rail-action" type="button" title="科研灵感" aria-label="科研灵感" aria-controls="ideaPanel" aria-expanded="false" data-glyph="idea">记下</button>
+  <button id="todoButton" class="rail-action" data-glyph="todo" type="button" title="ResearchMate · 待办" aria-label="待办清单" aria-controls="todoPanel" aria-expanded="false">待办</button>
+  <span class="rail-divider"></span>
+  <button id="commandOpen" class="rail-action" type="button" aria-label="快捷命令" aria-keyshortcuts="Control+k" title="快捷命令 · Ctrl + K" aria-expanded="false" aria-controls="palette" data-glyph="search"></button>
+  <button id="moreTools" class="rail-action" type="button" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="quickTools" data-glyph="more"></button>
+  <span id="resize" title="拖动以调整宽度" aria-hidden="true"></span>
+</header>
+<section id="palette" hidden aria-label="快捷命令">
+  <div class="command-line">
+    <span data-glyph="search" aria-hidden="true"></span>
+    <textarea id="commandInput" rows="1" maxlength="60000" spellcheck="false" autocomplete="off" aria-label="输入命令或问题" aria-autocomplete="list" aria-controls="commandRows" placeholder="输入问题，或用 \ 选择命令"></textarea>
+    <button type="button" id="commandRun" data-glyph="send" aria-label="执行命令" title="执行 · Enter"></button>
+    <button type="button" id="commandClose" data-glyph="close" aria-label="收起命令框" title="收起并保留输入 · Esc"></button>
+  </div>
+  <div id="commandContext" hidden>
+    <div id="commandPaper" hidden>
+      <input id="usePaper" type="checkbox" checked aria-label="使用当前论文" title="取消勾选可移除本次论文上下文">
+      <button type="button" id="sourceTitle" aria-expanded="false" aria-controls="sourceDetails"></button>
+      <button type="button" id="sourceChanged" hidden>更新来源</button>
+    </div>
+    <div id="sourceDetails" hidden><span id="sourceAction"></span><p id="sourceQuote"></p></div>
+    <label id="commandProject" hidden>项目<input id="commandGroup" maxlength="80" placeholder="未分组，可输入或选择" list="ideaProjects" autocomplete="off"></label>
+  </div>
+  <div id="commandRows" role="listbox" aria-label="命令建议与本地搜索结果"></div>
+  <div class="command-base">
+    <span id="commandHint" role="status"></span>
+    <button id="forgetCommands" type="button" hidden title="清空最近使用的命令并恢复默认排序">清除最近</button>
+    <label title="启用系统级 Ctrl + K 和 Ctrl + Alt + I"><input id="commandGlobal" type="checkbox">全局快捷键</label>
+  </div>
+</section>
+<section id="quickTools" hidden aria-label="更多工具">
+  <button id="translate" data-glyph="language" type="button" title="用 DeepSeek 翻译剪贴板文字（中英互译，其他语言译为中文）" aria-label="翻译剪贴板文字" aria-controls="translation" aria-expanded="false">翻译</button>
+  <button id="readerTheme" data-glyph="theme" type="button" title="切换深浅色"><span>深色模式</span></button>
+  <button id="pinOrb" data-glyph="pin" type="button" aria-pressed="false" title="收起时始终显示头像旁的五个快捷按钮">常显快捷键</button>
+
+  <button id="exitApp" data-glyph="close" type="button">退出</button>
+  <div id="motionOptions">
+    <div id="motionPortrait" aria-hidden="true"></div>
+    <div class="motion-title"><span id="motionHeading">头像动效</span><small id="motionStatus">待机中</small></div>
+    <div class="motion-modes" role="radiogroup" aria-label="头像动效">
+      <label title="眨眼、轻微点头"><input type="radio" name="avatarMotion" value="natural" checked>自然</label>
+      <label title="偶尔眨眼，保留状态标记"><input type="radio" name="avatarMotion" value="soft">轻柔</label>
+      <label title="停用动画，保留静态状态标记"><input type="radio" name="avatarMotion" value="still">静止</label>
+    </div>
+    <button type="button" id="personalOpen" aria-controls="personalPane" aria-expanded="false">个性化</button>
+  </div>
+  <div id="personalPane" hidden>
+    <div class="profile-row">
+      <label for="buddyName">助手名字</label>
+      <input id="buddyName" type="text" maxlength="16" placeholder="ResearchMate" title="最多 8 个字，留空恢复默认名字" autocomplete="off" spellcheck="false">
+      <input type="button" id="buddyReset" value="恢复默认">
+    </div>
+    <div class="looks" role="radiogroup" aria-label="助手形象">
+      <label><input type="radio" name="buddyLook" value="mint"><img src="mint.svg" alt="">薄荷</label>
+      <label><input type="radio" name="buddyLook" value="peach"><img src="peach.svg" alt="">杏桃</label>
+    </div>
+    <div class="profile-row">
+      <span>完成表情</span>
+      <div class="motion-modes" role="radiogroup" aria-label="任务完成表情">
+        <label><input type="radio" name="buddyFace" value="smile">微笑</label>
+        <label><input type="radio" name="buddyFace" value="wink">眨单眼</label>
+        <label><input type="radio" name="buddyFace" value="stars">星星眼</label>
+      </div>
+      <input type="button" id="buddyTry" value="预览">
+    </div>
+    <label class="profile-row quiet-toggle">
+      <span>阅读专注<small>查看回答时，6 秒无操作后淡化头像</small></span>
+      <input id="buddyQuiet" type="checkbox" role="switch" aria-label="阅读专注">
+    </label>
+  </div>
+</section>
+<nav id="orbActions" aria-label="浮窗快捷操作">
+  <button type="button" data-tool="commandOpen" aria-label="快捷命令" title="快捷命令"></button>
+  <button type="button" data-tool="translate" aria-label="翻译剪贴板文字" title="翻译剪贴板文字"><span aria-hidden="true">文<sup>A</sup></span></button>
+  <button type="button" data-tool="chatButton" aria-label="向 Codex 提问" title="向 Codex 提问">&#xe8bd;</button>
+  <button type="button" id="orbTodo" data-tool="todoButton" aria-label="打开待办清单" title="待办清单">
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1.8" y="1.8" width="12.4" height="12.4" rx="3.4"/><path d="M4.6 8.1 7 10.5l4.5-5"/>
+    </svg>
+  </button>
+  <button id="orbIdea" type="button" data-tool="ideaButton" aria-label="科研灵感" title="科研灵感" data-glyph="idea"></button>
+</nav>
+<div id="surfaces">
+<section id="ideaPanel" aria-label="科研灵感" hidden>
+  <div class="idea-head">
+    <strong>科研灵感</strong>
+    <button id="ideaWrite" type="button" aria-pressed="true">随手记</button>
+    <button id="ideaBrowse" type="button" aria-pressed="false">灵感库</button>
+    <button id="ideaDaily" type="button" aria-pressed="false">今日回顾<span id="ideaBadge" hidden></span></button>
+    <button id="ideaWeekly" type="button" aria-pressed="false">周报</button>
+    <button id="ideaExplore" type="button" aria-pressed="false" title="跨项目知识融合与科研创新">跨项目</button>
+    <button id="ideaClose" type="button" aria-label="关闭科研灵感" title="关闭，保留本次草稿">×</button>
+  </div>
+  <form id="ideaForm">
+    <fieldset id="ideaFields">
+      <div class="idea-line" id="ideaMeta" hidden>
+        <span id="ideaDate"></span>
+        <button id="ideaPrev" type="button">上一版</button>
+        <button id="ideaNext" type="button">下一版</button>
+        <button id="ideaArchive" type="button">归档</button>
+      </div>
+      <textarea id="ideaBody" rows="3" maxlength="60000" placeholder="想到什么就记下来，也可以粘贴截图或公式…" aria-label="想法原文"></textarea>
+      <div id="ideaPreview" hidden></div>
+      <div id="ideaPhoto" hidden><img alt="随想附图"><button id="ideaRemove" type="button">移除图片</button></div>
+      <div class="idea-line" id="ideaSource" hidden><span></span><button id="ideaDetach" type="button" title="移除来源">移除来源</button></div>
+      <div class="idea-line" id="ideaBasis" hidden></div>
+      <div class="idea-line">
+        <input id="ideaProject" maxlength="80" list="ideaProjects" placeholder="项目（可新建）" aria-label="所属项目">
+        <datalist id="ideaProjects"></datalist>
+        <select id="ideaCategory" aria-label="分类"></select>
+        <select id="ideaStage" aria-label="进展"><option>初步想法</option><option>待验证</option><option>已验证</option><option>个人规则</option><option>已否定</option></select>
+      </div>
+      <textarea id="ideaReview" hidden rows="2" maxlength="20000" aria-label="验证与复盘" placeholder="怎样验证？结果如何？下次遇到什么情况可以再用？"></textarea>
+      <input type="file" hidden id="ideaFile" accept="image/png,image/jpeg,image/webp,image/bmp">
+      <div class="idea-line idea-tools">
+        <button id="ideaAttach" type="button">图片</button>
+        <button id="ideaRender" type="button">预览</button>
+        <button id="ideaReflect" type="button">＋ 复盘</button>
+        <button id="ideaReset" type="button" hidden>取消编辑</button>
+        <button id="ideaSave" type="submit" title="Ctrl + Enter 保存">保存</button>
+      </div>
+      <section id="ideaRelated" hidden aria-label="关联灵感">
+        <div class="idea-head">
+          <strong id="ideaRelatedTitle">相关灵感</strong>
+          <button id="ideaAnchor" type="button" hidden></button>
+          <button id="ideaCollapse" type="button" aria-expanded="true">收起</button>
+        </div>
+        <div id="ideaConnections"></div>
+      </section>
+    </fieldset>
+  </form>
+  <div id="ideaLibrary" hidden>
+    <div class="idea-line">
+      <input id="ideaSearch" maxlength="200" type="search" placeholder="搜索原文、来源或复盘" aria-label="搜索灵感">
+      <select id="ideaScope" aria-label="筛选项目"></select>
+      <select id="ideaKind" aria-label="筛选分类"></select>
+      <label><input id="ideaArchived" type="checkbox"> 归档</label>
+    </div>
+    <div id="ideaRows"></div>
+    <button id="ideaMore" type="button" hidden>加载更多</button>
+  </div>
+  <section id="ideaStudy" hidden>
+    <div class="idea-line study-top">
+      <strong id="ideaProgress"></strong>
+      <span id="ideaDots" aria-hidden="true"></span>
+      <button type="button" id="ideaUndo" hidden>撤销上次</button>
+    </div>
+    <div id="ideaStudyCard">
+      <div id="ideaStudyMeta"></div>
+      <div id="ideaStudyText"></div>
+      <img id="ideaStudyImage" hidden alt="灵感附图">
+      <div id="ideaStudyReflection" hidden></div>
+    </div>
+    <div id="ideaStudyPrompt" class="idea-line">
+      <span>下次遇到类似问题，你会怎么做？</span>
+      <button type="button" id="ideaStudyOpen">原文与复盘 ↗</button>
+    </div>
+    <div id="ideaRatings"></div>
+    <div id="ideaCompleted"></div>
+  </section>
+  <section id="ideaReport" hidden>
+    <div class="idea-line study-top">
+      <button type="button" id="ideaBackWeek" aria-label="上一周">‹ 上周</button>
+      <strong id="ideaRange"></strong>
+      <button type="button" id="ideaThisWeek">本周</button>
+      <button type="button" id="ideaNextWeek" aria-label="下一周">下周 ›</button>
+    </div>
+    <div id="ideaBrief"></div>
+    <div id="ideaGroups"></div>
+  </section>
+  <section id="ideaFusion" hidden>
+    <div class="idea-line" id="fusionFilters">
+      <select id="fusionLeft" aria-label="来源项目"></select>
+      <button id="fusionSwap" type="button" title="对调来源与目标" aria-label="对调来源与目标">⇄</button>
+      <select id="fusionRight" aria-label="目标项目"></select>
+      <button id="fusionMode" type="button">自由配对</button>
+    </div>
+    <div class="idea-line" id="fusionManual" hidden>
+      <select id="fusionPickA" aria-label="选择来源记录 A"></select>
+      <select id="fusionPickB" aria-label="选择目标记录 B"></select>
+    </div>
+    <div id="fusionHint"></div>
+    <div id="fusionResult" hidden>
+      <div id="fusionScroll">
+        <div id="fusionSources"></div>
+        <div id="fusionPlan">
+          <div id="fusionReason"></div>
+          <strong id="fusionQuestion"></strong>
+          <p id="fusionExperiment"></p>
+          <p id="fusionReject"></p>
+        </div>
+      </div>
+      <div class="idea-line" id="fusionActions">
+        <button id="fusionPrev" type="button" aria-label="上一组">‹</button>
+        <span id="fusionCount"></span>
+        <button id="fusionNext" type="button" aria-label="下一组">›</button>
+        <button id="fusionAsk" type="button" title="填入浮窗提问框，核对后手动发送">Codex 推演 ↗</button>
+        <button id="fusionDraft" type="button">写成灵感</button>
+      </div>
+    </div>
+    <button type="button" id="fusionNew" hidden>＋ 记录灵感</button>
+  </section>
+  <div id="ideaFeedback" role="status"></div>
+</section>
+<section id="todoPanel" class="task-card" aria-label="待办清单" hidden>
+  <div class="task-head"><strong>我的待办</strong><span id="todoCount"></span>
+    <button id="todoPreview" type="button">试提醒</button>
+    <button id="todoClose" class="bubble-close" type="button" title="关闭待办" aria-label="关闭待办"></button>
+  </div>
+  <form id="todoForm">
+    <input id="todoTitle" type="text" maxlength="240" required autocomplete="off" placeholder="每周三下午两点在图书馆开组会" aria-label="待办内容">
+    <button id="todoWhen" type="button" aria-expanded="false" aria-controls="todoTimeRow">定时</button>
+    <button id="todoSave" type="submit">添加</button>
+    <button id="todoHint" type="button" hidden aria-live="polite"></button>
+    <div id="todoTimeRow" hidden>
+      <label>时间 <input type="datetime-local" id="todoTime" min="1970-01-01T00:00" max="9998-12-31T23:59"></label>
+      <select id="todoRepeat" aria-label="重复方式">
+        <option value="">不重复</option><option value="daily">每天</option><option value="workdays">周一至五</option>
+        <option value="weekend">周六、日</option><option value="weekly">每周</option><option value="biweekly">每两周</option>
+        <option value="monthly">每月</option><option value="yearly">每年</option>
+      </select>
+      <label>提前 <input id="todoLead" type="number" min="0" max="10080" step="1" value="0"> 分钟</label>
+      <div id="todoDays" hidden aria-label="每周重复日期"></div>
+      <input type="text" id="todoPlace" maxlength="80" placeholder="地点（可选）" aria-label="地点">
+      <button type="button" id="todoParse">重新识别</button>
+      <button type="button" id="todoClear">清除</button>
+      <button type="button" id="todoCancel" hidden>取消编辑</button>
+    </div>
+  </form>
+  <div id="todoItems"></div>
+  <div class="task-options">
+    <label>提醒 <select id="todoInterval" aria-label="提醒频率"><option value="15">每 15 分钟</option><option value="30">每 30 分钟</option><option value="60">每小时</option><option value="120">每 2 小时</option><option value="240">每 4 小时</option><option value="0">全部暂停</option></select></label>
+    <label title="将本次提醒的待办标题发给 DeepSeek 生成一句提醒"><input type="checkbox" id="todoAI"> DeepSeek 语气</label>
+  </div>
+  <small id="todoFeedback" role="status"></small>
+</section>
+<aside id="todoAlert" class="task-card" aria-label="待办提醒" hidden>
+  <img src="mint.svg" alt="" draggable="false">
+  <div class="reminder-body">
+    <strong>ResearchMate</strong><small id="reminderCount"></small>
+    <div role="status"><p id="reminderText"></p><p id="reminderTask"></p><small id="reminderSchedule"></small></div>
+    <div class="reminder-actions">
+      <button id="reminderDone" type="button">已完成</button>
+      <button id="reminderLater" type="button">10 分钟后</button>
+      <button id="reminderList" type="button">看清单</button>
+    </div>
+  </div>
+  <button id="reminderClose" type="button" class="bubble-close" title="关闭提醒" aria-label="关闭提醒"></button>
+</aside>
+<section id="translation" class="bubble" aria-label="译文" hidden>
+  <div id="translationStatus" role="status"></div>
+  <textarea id="translationText" readonly aria-label="译文" spellcheck="false" hidden></textarea>
+  <button id="closeTranslation" class="bubble-close" type="button" aria-label="关闭译文" title="关闭译文（Esc）"></button>
+</section>
+<section id="panel" hidden aria-label="Codex 对话">
+  <div id="chatPane" hidden>
+    <section id="paperBox" hidden aria-label="论文感知">
+      <div class="paper-line">
+        <button id="paperName" type="button" aria-controls="paperMore" aria-expanded="false">论文感知</button>
+        <span id="paperPage"></span>
+        <button id="paperQuote" type="button" hidden>选段</button>
+        <button id="paperUse" type="button" hidden>切换</button>
+        <button id="kbToggle" type="button" aria-expanded="false" aria-controls="kbPane">知识库</button>
+        <button id="paperPin" type="button">跟随</button>
+        <button id="ideaPaper" type="button" hidden title="引用这篇论文和当前选段" aria-label="记论文灵感" data-glyph="idea"></button>
+        <button id="paperOptions" type="button" aria-label="论文与模式设置" title="论文与模式设置">⌄</button>
+      </div>
+      <div id="kbScope" hidden><button type="button" id="kbExit">退出</button><span></span></div>
+      <div id="kbPane" hidden>
+        <div class="paper-line" id="kbTools">
+          <input id="kbSearch" type="search" placeholder="搜索标题、原文、笔记…" maxlength="120" aria-label="搜索知识库">
+          <button type="button" id="kbCurrent">当前论文</button>
+          <button type="button" id="kbAsk" disabled>对比提问</button>
+        </div>
+        <div id="kbHint" aria-live="polite"></div>
+        <div id="kbRows"></div>
+        <div id="kbCard" hidden>
+          <div class="paper-line">
+            <button id="kbBack" type="button">‹ 列表</button>
+            <button id="kbRead" type="button">锁定提问</button>
+            <button id="kbGenerate" type="button">生成研究卡</button>
+          </div>
+          <article id="kbDetail"></article>
+          <textarea id="kbNote" maxlength="8000" placeholder="我的想法、疑问和后续研究方向…" aria-label="本机笔记"></textarea>
+          <div class="paper-line"><button id="kbSave" type="button">保存笔记</button><small id="kbSaved"></small></div>
+        </div>
+      </div>
+      <div id="paperMore" hidden>
+        <div class="paper-line">
+          <select id="paperMode" aria-label="论文感知模式"><option value="auto">自动跟随</option><option value="lock">锁定论文</option><option value="off">关闭感知</option></select>
+          <button type="button" id="paperOpen">关联 PDF</button>
+          <input id="paperFile" type="file" accept=".pdf" hidden>
+          <label id="paperJump">第 <input id="paperNumber" type="number" min="1" aria-label="当前 PDF 页码"> 页</label>
+          <button type="button" id="paperSet">定位</button>
+        </div>
+        <div id="paperPath"></div>
+        <div id="paperExcerpt" hidden><button id="paperClear" type="button">移除选段</button><span></span></div>
+        <div id="paperChoices"></div>
+        <select id="paperRecent" aria-label="最近阅读的论文"></select>
+        <small id="paperInfo"></small>
+        <small id="paperTip">索引保存在本机。自动跟随会识别前台阅读器中的 PDF、选段与复制的原文。提问时将选段和相关页面片段发送给 Codex。</small>
+      </div>
+    </section>
+    <div id="chatDock">
+      <div id="chatTurn">
+        <form id="chatForm">
+          <button id="chatAttach" class="chat-icon" type="button" aria-label="添加图片或文献" title="添加图片或文献，也可粘贴截图"><span aria-hidden="true">&#xe723;</span></button>
+          <textarea id="chatQuestion" rows="1" aria-label="向 Codex 提问" placeholder="问点什么…" spellcheck="false"></textarea>
+          <button id="chatSubmit" class="chat-icon" type="submit" aria-label="发送问题" title="发送问题"><span aria-hidden="true">&#xe724;</span></button>
+        </form>
+        <div id="chatAttachments" aria-label="待发送附件" hidden></div>
+        <small id="chatStatus" role="status" aria-atomic="true"></small>
+      </div>
+      <div class="chat-nav">
+        <select id="chatModel" aria-label="回答模型" title="选择回答模型"><option value="">默认模型</option></select>
+        <span id="chatThinking" class="spinner" role="status" aria-label="Codex 正在处理" title="Codex 正在处理" hidden></span>
+        <button id="chatHistory" class="chat-icon" type="button" aria-controls="chatHistoryPane" aria-expanded="false" aria-label="展开对话历史" title="展开对话历史"><span aria-hidden="true">&#xe81c;</span></button>
+        <button id="chatJump" class="chat-icon" type="button" aria-label="在 Codex 打开当前对话" title="在 Codex 打开当前对话" disabled><span aria-hidden="true">&#xe8a7;</span></button>
+        <button id="chatBack" class="chat-icon" type="button" aria-label="返回主栏" title="返回主栏"><span aria-hidden="true">&#xe72b;</span></button>
+      </div>
+    </div>
+    <section id="chatCard" class="bubble" aria-label="Codex 回答" hidden>
+      <button id="ideaAnswer" type="button" title="摘录这条回答到科研灵感" aria-label="摘录回答到科研灵感" data-glyph="idea"></button>
+      <button id="foldReply" type="button" aria-expanded="true" aria-controls="latestFold" title="收起这条回答">收起</button>
+      <div id="latestFold" class="answer-fold"><div class="answer-inner"><div id="chatAnswer" tabindex="0" role="region" aria-label="当前回答"></div></div></div>
+      <button id="dismissReply" class="bubble-close" type="button" title="隐藏本条回答，可在历史记录查看" aria-label="隐藏本条回答，可在历史记录查看"></button>
+    </section>
+    <section id="chatHistoryPane" aria-label="本次对话历史" hidden>
+      <div class="chat-actions"><button id="chatBrowse" type="button" aria-controls="threadPicker" aria-expanded="false">对话列表</button><strong id="threadTitle">当前对话</strong><button id="chatNew" type="button">新对话</button><button id="chatEnd" type="button" title="关闭当前对话并保留历史">关闭对话</button></div>
+      <div id="threadPicker" hidden>
+        <div class="thread-filter"><select id="threadScope" aria-label="对话来源或项目"><option value="floating">浮窗对话 · 本机</option><option value="recent">全部对话 · Codex</option></select><input id="threadSearch" type="search" placeholder="搜索对话标题" aria-label="搜索对话标题"><label><input id="threadArchive" type="checkbox">已归档</label></div>
+        <div id="threadRows" aria-label="对话列表"></div>
+        <small id="threadStatus" role="status"></small><button id="threadMore" type="button" hidden>更多对话</button>
+      </div>
+      <button id="olderTurns" type="button" hidden>加载更早的消息</button>
+      <div id="chatLog" role="log" aria-label="本次对话" aria-live="off" tabindex="0"></div>
+    </section>
+    <input id="chatFile" type="file" multiple accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden>
+  </div>
+</section>
+</div>
+<div id="notice" role="status" hidden></div>
+<div id="windowEdges" aria-hidden="true"></div>
+<script src="app.js"></script><script src="companion.js"></script><script src="idea-fusion.js"></script><script src="markdown-it.min.js"></script><script src="katex.min.js"></script><script src="chat-markdown.js"></script><script src="ideas.js"></script><script src="task-language.js"></script><script src="tasks.js"></script><script src="chat.js"></script><script src="commands.js"></script></body></html>

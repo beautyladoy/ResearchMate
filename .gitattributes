@@ -1,0 +1,10 @@
+* text=auto
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+*.min.js -text
+*.png binary
