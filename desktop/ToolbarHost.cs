@@ -16,8 +16,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyTitle("ResearchMate")]
 [assembly: System.Reflection.AssemblyProduct("ResearchMate")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
 
 internal sealed partial class ToolbarHost : Form
 {
@@ -164,8 +164,8 @@ internal sealed partial class ToolbarHost : Form
         }
     }
 
-    object LocalHistory(string kind, Dictionary<string,object> data, int key) {
-        string folder=Path.Combine(Profile,"floating-chats");
+    object LocalHistory(string kind, Dictionary<string,object> data, int key,string directory) {
+        string folder=Path.Combine(Profile,directory);
         int offset=Math.Max(0,Convert.ToInt32(data["cursor"]));
         var reader=new JavaScriptSerializer { MaxJsonLength=32000000 };
         if(kind=="chatLoad") {
@@ -179,7 +179,11 @@ internal sealed partial class ToolbarHost : Form
             }
             int end=Math.Max(0,lines.Count-offset),start=Math.Max(0,end-24);
             var messages=new List<object>();
-            for(int i=start;i<end;i++) messages.Add(reader.DeserializeObject(lines[i]));
+            for(int i=start;i<end;i++) {
+                var row=reader.Deserialize<Dictionary<string,object>>(lines[i]);
+                row.Remove("notes");
+                messages.Add(row);
+            }
             return new {type="chatTranscript",chatKey=key,request=data["request"],threadId=id,
                         messages,cursor=start>0?(int?)(lines.Count-start):null};
         }
@@ -207,7 +211,8 @@ internal sealed partial class ToolbarHost : Form
     async void ReadLocalHistory(string kind, Dictionary<string,object> data, int key) {
         object response;
         try {
-            response=await Task.Run(()=>LocalHistory(kind,data,key));
+            string directory=ChatDirectory;
+            response=await Task.Run(()=>LocalHistory(kind,data,key,directory));
         } catch(Exception) {
             response=new {type="chatBrowseError",chatKey=key,request=data["request"],message="无法读取本机记录，请从 Codex 对话打开。"};
         }
@@ -224,6 +229,14 @@ internal sealed partial class ToolbarHost : Form
             ReadLocalHistory(kind,data,key);return;
         }
         try {
+            data.Remove("credential");
+            data["provider"]=settings.provider;
+            if(Api(settings.provider)) {
+                if(kind!="chatSend") return;
+                data["model"]=settings.provider=="openai"?settings.openaiModel:settings.deepseekModel;
+                data["credential"]=Credential(settings,settings.provider);
+                if((string)data["credential"]=="") {Post(new {type="chatError",chatKey=key,message="missingKey"});return;}
+            }
             if(kind=="chatJump") {
                 Guid id;
                 if(!Guid.TryParseExact(Convert.ToString(data["threadId"]),"D",out id)) throw new InvalidDataException("对话编号无效。");
@@ -365,6 +378,7 @@ internal sealed partial class ToolbarHost : Form
         };
         info.EnvironmentVariables["RESEARCHMATE_HOME"]=Profile;
         info.EnvironmentVariables.Remove("DEEPSEEK_API_KEY");
+        info.EnvironmentVariables.Remove("OPENAI_API_KEY");
         return info;
     }
     void SaveBounds()
@@ -606,6 +620,11 @@ internal sealed partial class ToolbarHost : Form
                 Post(new {type="dock",above=above});
 
                 Preferences();
+                LoadServices();
+            } else if(kind=="saveServices") {
+                SaveServices(data);
+            } else if(kind=="checkService") {
+                CheckService(data);
             } else if(kind=="exit") {
                 Close();
             } else if(kind=="pinOrb") {
@@ -695,7 +714,7 @@ internal sealed partial class ToolbarHost : Form
             web.AddWebResourceRequestedFilter("https://researchmate.invalid/*",CoreWebView2WebResourceContext.All);
             web.WebResourceRequested+=(s,e)=>{
                 string path=new Uri(e.Request.Uri).AbsolutePath;
-                string mime=path=="/index.html"?"text/html":path=="/app.css"?"text/css":path=="/app.js" || path=="/commands.js" || path=="/companion.js" || path=="/tasks.js" || path=="/idea-fusion.js" || path=="/ideas.js" || path=="/task-language.js" || path=="/chat.js" || path=="/chat-markdown.js" || path=="/markdown-it.min.js" || path=="/katex.min.js"?"text/javascript":null;
+                string mime=path=="/index.html"?"text/html":path=="/app.css" || path=="/settings.css"?"text/css":path=="/locale.js" || path=="/settings.js" || path=="/app.js" || path=="/commands.js" || path=="/companion.js" || path=="/tasks.js" || path=="/idea-fusion.js" || path=="/ideas.js" || path=="/task-language.js" || path=="/chat.js" || path=="/chat-markdown.js" || path=="/markdown-it.min.js" || path=="/katex.min.js"?"text/javascript":null;
                 if(path=="/mint.svg" || path=="/peach.svg") mime="image/svg+xml";
                 if(mime!=null) {
                     try {

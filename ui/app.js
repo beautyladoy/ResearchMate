@@ -25,20 +25,22 @@ function updateContext() {
   if(!el("ideaPanel").hidden) {
     heading="科研灵感";detail=el("ideaPanel").querySelector(".idea-head [aria-pressed=true]")?.innerText || "随手记";
   } else if(!el("todoPanel").hidden) {
-    heading="待办清单";detail=el("todoCount").textContent || "待办";
+    heading=t("待办清单");detail=el("todoCount").textContent || t("待办");
   } else if(activePanel==="chat") {
-    heading="Codex";detail=!el("chatThinking").hidden?el("chatThinking").title:
+    heading=providerName();detail=!el("chatThinking").hidden?el("chatThinking").title:
       !el("chatHistoryPane").hidden?"对话历史":"对话";
   } else if(!translation.hidden) {
     detail=el("translate").getAttribute("aria-busy")==="true"?"正在翻译":"译文";
   }
   if(window.companion?.feedback) detail=window.companion.feedback;
   for(const [id,value] of [["contextTitle",heading],["contextDetail",detail]]) {
-    if(el(id).textContent!==value) {el(id).textContent=value;el(id).title=value;}
+    const label=id==="contextDetail" || heading!==window.companion?.name?t(value):value;
+    if(el(id).textContent!==label) {el(id).textContent=label;el(id).title=label;}
   }
 }
 {
   const icons={
+    settings:"M3 7h3m4 0h11M3 17h10m4 0h4M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m7 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     search:"M17 10a7 7 0 11-14 0 7 7 0 0114 0z M15 15l6 6",
     ask:"M7 19l-4 2 1-5a9 9 0 113 3z M8 10h8 M8 14h5",
     idea:"M9 17c0-4-4-4-4-9a7 7 0 0114 0c0 5-4 5-4 9z M10 21h4",
@@ -106,8 +108,8 @@ function foldPhase(phase) {
   document.body.dataset.fold=phase;
   strip.tabIndex=phase==="full"?0:-1;
   el("grip").setAttribute("aria-expanded",String(!wantBall));
-  el("grip").setAttribute("aria-label",wantBall?"展开主栏":"收起为悬浮头像");
-  el("grip").title=wantBall?"双击头像展开":"双击头像收起";
+  el("grip").setAttribute("aria-label",wantBall?t("展开主栏"):t("收起为悬浮头像"));
+  el("grip").title=wantBall?t("双击头像展开"):t("双击头像收起");
 }
 function setFold(value) {
   if(value===wantBall) return;
@@ -157,7 +159,7 @@ function sizeWindow() {
   const stripTop=strip.getBoundingClientRect().top;
   const anchorHeight=strip.offsetHeight;
   // The status column grows to fill the window. Never count its current width as a minimum.
-  const minWidth=430;
+  const minWidth=document.documentElement.lang==="en"?465:430;
   const size=[innerWidth,height,anchorHeight,stripTop,minWidth,devicePixelRatio].join("/");
   if(innerWidth && height && size!==surfaceSize) {
     surfaceSize=size;
@@ -191,8 +193,8 @@ function applyScheme(value) {
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add("theme-ready")));
   }
   const dark=value==="dark";document.documentElement.dataset.scheme=dark?"dark":"light";
-  const b=el("readerTheme");b.querySelector("span").textContent=dark?"浅色模式":"深色模式";
-  b.title=dark?"切换浅色":"切换深色";b.setAttribute("aria-label",b.title);
+  const b=el("readerTheme");b.querySelector("span").textContent=dark?t("浅色模式"):t("深色模式");
+  b.title=dark?t("切换浅色"):t("切换深色");b.setAttribute("aria-label",b.title);
 }
 el("readerTheme").onclick=()=>{
   const scheme=document.documentElement.dataset.scheme==="dark"?"light":"dark";
@@ -285,7 +287,7 @@ function translateText(text) {
   el("translate").setAttribute("aria-expanded","true");
   el("translate").setAttribute("aria-busy","true");
   el("translationText").value="";el("translationText").hidden=true;
-  el("translationStatus").hidden=false;el("translationStatus").textContent="翻译中…";
+  el("translationStatus").hidden=false;el("translationStatus").textContent=t("翻译中…");
   send({type:"translateClipboard",request,...(text?{text}:{})});
 }
 function panel(mode,passive=false) {
@@ -332,8 +334,8 @@ window.chrome.webview.addEventListener("message",e=>{
   if(m.type==="translationResult") {
     if(translation.hidden || m.request!==translationRequest) return;
     translating=false;el("translate").setAttribute("aria-busy","false");
-    window.companion?.react(m.error?"error":"done",m.error?"翻译未完成":"翻译完成");
-    el("translationStatus").textContent=m.error || "";el("translationStatus").hidden=!m.error;
+    window.companion?.react(m.error?"error":"done",m.error?t("翻译未完成"):t("翻译完成"));
+    el("translationStatus").textContent=serviceMessage(m.error || "");el("translationStatus").hidden=!m.error;
     el("translationText").value=m.text || "";el("translationText").hidden=!!m.error;
     el("translationText").scrollTop=0;
     showLast(translation);
@@ -344,4 +346,4 @@ window.chrome.webview.addEventListener("message",e=>{
   if(m.type==="preferences") {preferences=m;applyScheme(m.scheme);}
   if(m.type==="operationError") notice("操作失败，请检查本地设置。");
 });
-send({type:"ready"});
+document.addEventListener("DOMContentLoaded",()=>send({type:"ready"}));

@@ -16,12 +16,12 @@ window.companion=(()=>{
   function personal(open) {
     if(!open && editor.hidden) return;
     editor.hidden=!open;
-    el("motionHeading").textContent=open?"个性化陪伴":"头像动效";
+    el("motionHeading").textContent=open?t("个性化陪伴"):t("头像动效");
     if(!open && flash?.activity==="preview") {
       clearTimeout(flashTimer);flash=null;sync();
     }
     personalOpen.setAttribute("aria-expanded",String(open));
-    personalOpen.textContent=open?"返回":"个性化";
+    personalOpen.textContent=open?t("返回"):t("个性化");
     toolsPane.scrollTop=0;
     if(!open && !toolsPane.hidden) personalOpen.focus({preventScroll:true});
     wake();

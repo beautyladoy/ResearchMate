@@ -48,15 +48,15 @@ window.commandBar=(()=>{
     el("commandContext").hidden=el("commandPaper").hidden && el("commandProject").hidden;
     el("sourceChanged").hidden=!changed;
     if(el("commandPaper").hidden) {details.hidden=true;source.setAttribute("aria-expanded","false");return;}
-    const label=paper?[paper.title,paper.page?"第 "+paper.page+" 页":"",paper.selection?"已选 "+paper.selection.length+" 字":""].filter(Boolean):["未附论文"];
+    const label=paper?[paper.title,paper.page?"第 "+paper.page+" 页":"",paper.selection?"已选 "+paper.selection.length+" 字":""].filter(Boolean):[bi("未附论文","No paper")];
     const kind=name==="query"?"提问附带":name==="idea"?"记录来源":"相关灵感";
     source.replaceChildren(node("small",include.checked?kind:"已移除"),node("span",label[0]));
     if(label.length>1) source.append(node("small",label.slice(1).join(" · ")));
     source.title=label.join(" · ")+" · 点击预览";
-    el("sourceAction").textContent=!include.checked?"本次不附带论文和选段。":name==="query"?"发送问题时附带选段和相关页面片段给 Codex。":
+    el("sourceAction").textContent=!include.checked?"本次不附带论文和选段。":name==="query"?bi("选段和相关页面将发送给 ","Share excerpts with ")+providerName():
       name==="idea"?"保存论文名和页码。未填写想法时，选段会放入可编辑的草稿。":"在本机按论文、页码、主题和项目匹配。";
     el("sourceQuote").textContent=paper?.selection||"未检测到选段。可在 PDF 中选中文字后按 Ctrl + C，再打开命令框。";
-    el("sourceChanged").textContent=commandChat.paper()?"更新来源":"移除旧来源";
+    el("sourceChanged").textContent=commandChat.paper()?t("更新来源"):"移除旧来源";
   }
   source.onclick=()=>{details.hidden=!details.hidden;source.setAttribute("aria-expanded",String(!details.hidden));};
   el("sourceChanged").onclick=()=>{include.checked=true;follow(commandChat.paper());update();input.focus();};
@@ -97,6 +97,7 @@ window.commandBar=(()=>{
     if(pane.contains(document.activeElement)) launcher.focus({preventScroll:true});
   }
   function show() {
+    if(!el("setup").hidden)return;
     if(wantBall || document.body.dataset.fold!=="full") {
       orbAction="commandOpen";setFold(false);return;
     }
@@ -157,18 +158,18 @@ window.commandBar=(()=>{
         }
         if(group.more && text) add("","查看全部"+title+"结果","");
       }
-      hint.textContent="↑ ↓ 选择  ·  Enter 打开  ·  Esc 收起";
+      hint.textContent=t("↑ ↓ 选择  ·  Enter 打开  ·  Esc 收起");
     } else {
       for(const c of matches) {
         const partial=!plain && prefix!==c.name;
         const count=recent.filter(name=>name===c.name).length;
-        const side=!prefix && !plain && count?(recent[0]===c.name?"最近":count+" 次"):text || !partial?"Enter":"Tab";
-        const help=text?({translate:"用 DeepSeek 翻译输入的文字",query:"发送到 Codex",idea:"保存到本机灵感库",todo:"添加到待办清单"})[c.name]:c.help;
-        option(c,"\\"+c.name,c.title+"  ·  "+(help||c.help),side);
+        const side=!prefix && !plain && count?(recent[0]===c.name?t("最近"):count+bi(" 次","×")):text || !partial?"Enter":"Tab";
+        const help=text?({translate:"用 DeepSeek 翻译输入的文字",query:bi("发送到 ","Send to ")+providerName(),idea:"保存到本机灵感库",todo:"添加到待办清单"})[c.name]:c.help;
+        option(c,"\\"+c.name,t(c.title)+"  ·  "+(c.name==="query"&&!text?bi("使用 ","Using ")+providerName():t(help||c.help)),side);
       }
       hint.textContent=!matches.length?"没有匹配命令。输入 \\ 查看列表。":
-        !text?"↑ ↓ 选择  ·  Tab 补全  ·  Enter 确认":
-        "Enter 执行  ·  Shift + Enter 换行";
+        !text?t("↑ ↓ 选择  ·  Tab 补全  ·  Enter 确认"):
+        t("Enter 执行  ·  Shift + Enter 换行");
     }
     if(matches[0]?.name==="query" && (prefix||plain) && commandChat.hasLibrary()) hint.textContent="沿用已选的知识库文献范围。";
     if(conflict && !input.value) hint.textContent="全局快捷键被占用，可点击主栏放大镜。";
@@ -298,7 +299,7 @@ window.commandBar=(()=>{
     if(m.type==="ideaOpen") hide();
     if(m.type==="paletteShortcut") {
       globalKey.checked=m.available;conflict=m.enabled&&!m.available;
-      launcher.title=m.available?"快捷命令 · Ctrl + K":"快捷命令 · 浮窗内 Ctrl + K";
+      launcher.title=m.available?t("快捷命令 · Ctrl + K"):t("快捷命令 · 浮窗内 Ctrl + K");
       if(!pane.hidden) render();
     }
     if(m.type==="libraryResult" && m.request===-sequence && results) {

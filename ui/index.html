@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ResearchMate</title><link rel="stylesheet" href="app.css"><style id="live-theme"></style></head>
+<title>ResearchMate</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="settings.css"><style id="live-theme"></style></head>
 <body data-mode="idle" data-fold="full">
 <header id="strip" tabindex="0" aria-label="ResearchMate，拖动空白处移动" title="拖动移动">
   <button id="grip" class="grip" type="button" aria-label="收起为悬浮头像" aria-expanded="true" title="双击头像收起">
@@ -29,6 +29,45 @@
   <button id="moreTools" class="rail-action" type="button" aria-label="更多工具" title="更多工具" aria-expanded="false" aria-controls="quickTools" data-glyph="more"></button>
   <span id="resize" title="拖动以调整宽度" aria-hidden="true"></span>
 </header>
+<section id="setup" hidden aria-labelledby="setupHeading">
+  <div class="setup-head"><div><small>RESEARCHMATE <b>0.2</b></small><h2 id="setupHeading"></h2></div>
+    <select id="setupLanguage" aria-label="语言 / Language"><option value="zh">简体中文</option><option value="en">English</option></select>
+    <button id="setupClose" type="button" aria-label="关闭 / Close">×</button>
+  </div>
+  <div class="setup-tabs">
+    <button type="button" id="envTab"></button><button type="button" id="apiTab"></button>
+  </div>
+  <div class="setup-content">
+    <div id="envPage">
+      <p id="envIntro"></p>
+      <div id="envRows" aria-live="polite"></div>
+      <button id="rescan" type="button"></button>
+    </div>
+    <div id="apiPage" hidden>
+      <p id="apiIntro"></p>
+      <div id="providers">
+        <button type="button" data-provider="codex">Codex</button>
+        <button type="button" data-provider="deepseek">DeepSeek</button>
+        <button type="button" data-provider="openai">OpenAI</button>
+      </div>
+      <div id="apiFields" hidden>
+        <label id="secretLabel" for="apiSecret"></label>
+        <div class="setup-line"><input id="apiSecret" type="password" maxlength="1024" autocomplete="off" spellcheck="false">
+          <button id="removeSecret" type="button"></button></div>
+        <label id="modelLabel" for="apiModel"></label>
+        <input type="text" id="apiModel" list="apiChoices" maxlength="160" spellcheck="false" autocomplete="off">
+        <datalist id="apiChoices"></datalist>
+      </div>
+      <div id="codexInfo"></div>
+      <div class="setup-line" id="probeRow">
+        <button id="testService" type="button"></button><span id="probeStatus" role="status"></span>
+      </div>
+      <p id="apiHint"></p>
+    </div>
+  </div>
+  <div id="setupError" role="alert" hidden></div>
+  <div class="setup-foot"><button id="setupSkip" type="button"></button><button id="setupSave" type="button"></button></div>
+</section>
 <section id="palette" hidden aria-label="快捷命令">
   <div class="command-line">
     <span data-glyph="search" aria-hidden="true"></span>
@@ -57,6 +96,7 @@
   <button id="readerTheme" data-glyph="theme" type="button" title="切换深浅色"><span>深色模式</span></button>
   <button id="pinOrb" data-glyph="pin" type="button" aria-pressed="false" title="收起时始终显示头像旁的五个快捷按钮">常显快捷键</button>
 
+  <button id="setupOpen" type="button" data-glyph="settings" aria-controls="setup">设置</button>
   <button id="exitApp" data-glyph="close" type="button">退出</button>
   <div id="motionOptions">
     <div id="motionPortrait" aria-hidden="true"></div>
@@ -365,4 +405,4 @@
 </div>
 <div id="notice" role="status" hidden></div>
 <div id="windowEdges" aria-hidden="true"></div>
-<script src="app.js"></script><script src="companion.js"></script><script src="idea-fusion.js"></script><script src="markdown-it.min.js"></script><script src="katex.min.js"></script><script src="chat-markdown.js"></script><script src="ideas.js"></script><script src="task-language.js"></script><script src="tasks.js"></script><script src="chat.js"></script><script src="commands.js"></script></body></html>
+<script src="locale.js"></script><script src="app.js"></script><script src="settings.js"></script><script src="companion.js"></script><script src="idea-fusion.js"></script><script src="markdown-it.min.js"></script><script src="katex.min.js"></script><script src="chat-markdown.js"></script><script src="ideas.js"></script><script src="task-language.js"></script><script src="tasks.js"></script><script src="chat.js"></script><script src="commands.js"></script></body></html>

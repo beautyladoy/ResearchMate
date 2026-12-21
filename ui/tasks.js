@@ -17,6 +17,7 @@
   }
   function pretty(sec) {
     const d=new Date(sec*1000);
+    if(document.documentElement.lang==="en")return d.toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});
     return (d.getFullYear()===new Date().getFullYear()?"":d.getFullYear()+"年")+
       (d.getMonth()+1)+"月"+d.getDate()+"日 周"+week[d.getDay()]+" "+localStamp(sec).slice(11);
   }
@@ -24,7 +25,7 @@
     const bits=[];
     if(at) bits.push(pretty(at));
     if(p.repeat) {
-      let name=labels[p.repeat];
+      let name=t(labels[p.repeat]);
       if(p.repeat==="weekly" && p.days) name+=[1,2,3,4,5,6,0].filter(d=>p.days&(1<<d)).map(d=>week[d]).join("、");
       if(p.repeat==="monthly" && p.monthDay) name+=p.monthDay+"号";
       bits.push(name);
@@ -39,7 +40,7 @@
     hint.textContent=plan.error || schedule(plan,plan.eventAt,true);
     hint.toggleAttribute("data-warn",!!plan.error);
     hint.hidden=!hint.textContent;
-    hint.title="点击调整时间、地点和重复规则";
+    hint.title=t("点击调整时间、地点和重复规则");
   }
   function fill(p) {
     plan={eventAt:0,place:"",repeat:"",days:0,lead:0,monthDay:0,...p};
@@ -92,7 +93,7 @@
     manual=!!item;
     fill(item?{...item,eventAt:item.eventAt||item.at}:{});
     setTimeRow(!!editing);
-    save.textContent=editing?"保存":"添加";
+    save.textContent=editing?t("保存"):t("添加");
     el("todoCancel").hidden=!editing;
     if(!panel.hidden) input.focus({preventScroll:true});
   }
@@ -105,7 +106,7 @@
     box.setAttribute("aria-label",box.title+" "+item.title);
     box.onchange=()=>change("done",{id:item.id,done:box.checked});
     const title=document.createElement("button");
-    title.className="task-title";title.textContent=item.subject||item.title;title.title="编辑待办与提醒时间";
+    title.className="task-title";title.textContent=item.subject||item.title;title.title=t("编辑待办与提醒时间");
     title.onclick=()=>edit(item);
     if(item.eventAt || item.at || item.place || item.later) {
       const label=document.createElement("small");
@@ -116,44 +117,48 @@
       title.append(label);
     }
     const remove=document.createElement("button");
-    remove.title="删除待办";remove.setAttribute("aria-label","删除 "+item.title);
+    remove.title=t("删除待办");remove.setAttribute("aria-label","删除 "+item.title);
     remove.className="task-delete";remove.textContent="×";
     remove.onclick=()=>{
       if(remove.dataset.confirm) change("delete",{id:item.id});
       else {
-        remove.textContent="删除？";remove.dataset.confirm="yes";
+        remove.textContent=t("删除？");remove.dataset.confirm="yes";
         setTimeout(()=>{remove.textContent="×";delete remove.dataset.confirm;},3000);
       }
     };
     row.append(box,title,remove);
     return row;
   }
+  document.addEventListener("languageChanged",()=>{
+    for(const b of days.children)b.textContent=bi(week[+b.value],"SMTWTFS"[+b.value]);
+    render();
+  });
   function render() {
     const list=el("todoItems"), left=pending().sort((a,b)=>(a.later||a.at||Infinity)-(b.later||b.at||Infinity));
     const completed=book.items.filter(t=>t.done);
     const expanded=list.querySelector("details")?.open || false;
     for(const entry of [button,el("orbTodo")]) entry.classList.toggle("has-tasks",left.length>0);
-    el("orbTodo").title=left.length?"待办 · "+left.length+" 项未完成":"待办清单";
+    el("orbTodo").title=left.length?"待办 · "+left.length+bi(" 项未完成"," open"):"待办清单";
     el("orbTodo").setAttribute("aria-label",el("orbTodo").title);
-    button.title="ResearchMate · "+left.length+" 项待办";
-    el("todoCount").textContent=left.length+" 项未完成";
+    button.title="ResearchMate · "+left.length+bi(" 项待办"," tasks");
+    el("todoCount").textContent=left.length+bi(" 项未完成"," open");
     el("todoPreview").disabled=!left.length;
     list.replaceChildren(...left.map(taskRow));
     if(!left.length) {
       const empty=document.createElement("p");
-      empty.textContent=completed.length?"都做完啦，歇一会儿吧。":"还没有待办，写下第一件事吧。";
+      empty.textContent=completed.length?t("都做完啦，歇一会儿吧。"):t("还没有待办，写下第一件事吧。");
       list.append(empty);
     }
     if(completed.length) {
       const done=document.createElement("details"), summary=document.createElement("summary");
       done.open=expanded;
-      summary.textContent="已完成 · "+completed.length;
+      summary.textContent=t("已完成")+" · "+completed.length;
       done.append(summary,...completed.map(taskRow));list.append(done);
     }
     interval.value=String(book.minutes);ai.checked=book.ai;
-    if(!book.minutes) feedback.textContent="已暂停全部自动提醒，包括定时提醒。";
-    else if(book.ai) feedback.textContent="提醒时将该条待办标题发送给 DeepSeek。";
-    else feedback.textContent="使用本机提醒文案。";
+    if(!book.minutes) feedback.textContent=t("已暂停全部自动提醒，包括定时提醒。");
+    else if(book.ai) feedback.textContent=t("提醒时将该条待办标题发送给 DeepSeek。");
+    else feedback.textContent=t("使用本机提醒文案。");
   }
   button.onclick=()=>openPanel(panel.hidden);
   window.commandTodo={
@@ -204,7 +209,7 @@
     occurrence=m.occurrence||0;
     el("reminderTask").textContent=item.subject||item.title;
     el("reminderSchedule").textContent=schedule(item,occurrence);
-    el("reminderDone").textContent=item.repeat?"完成本次":"已完成";
+    el("reminderDone").textContent=item.repeat?"完成本次":t("已完成");
     el("reminderCount").textContent="还有 "+pending().length+" 项待办";
     el("reminderLater").disabled=!book.minutes;
     showLast(bubble);

@@ -22,7 +22,7 @@ const researchIdeas=(()=>{
   const pending=new Map();
   let serial=0, listing=0, reading=0, timer, current=null, latest=0, dirty=false;
   let image="", origin="", objectUrl="", shortcut=false, saving=false, processing=false;
-  const hint=()=>shortcut?"Ctrl + Enter 保存 · Ctrl + Alt + I 快速打开":"Ctrl + Enter 保存 · Enter 换行";
+  const hint=()=>shortcut?t("Ctrl + Enter 保存 · Ctrl + Alt + I 快速打开"):t("Ctrl + Enter 保存 · Enter 换行");
   const suggest=()=>rules.find(r=>r[1].test(body.value))?.[0]||categories[0];
   function command(action,data={}) {
     const request=++serial;
@@ -34,27 +34,33 @@ const researchIdeas=(()=>{
   function report(error) {feedback.textContent=error.message;}
   function options(target,all,values) {
     const selected=target.value;
-    target.replaceChildren(new Option(all,""));
-    for(const value of values) target.add(new Option(value,value));
+    target.replaceChildren(new Option(t(all),""));
+    for(const value of values) target.add(new Option(target===scope?value:t(value),value));
     if(values.includes(selected)) target.value=selected;
   }
   options(category,"自动分类",categories);
   options(kind,"全部分类",categories);
   options(scope,"全部项目",[]);
+  document.addEventListener("languageChanged",()=>{
+    options(category,"自动分类",categories);
+    options(kind,"全部分类",categories);
+    if(scope.options[0])scope.options[0].text=t("全部项目");
+    if(!dirty && !current)feedback.textContent=hint();
+  });
   function markDirty() {
     if(!dirty) clearRelations();
     if(!dirty) send({type:"ideaEditing",active:true});
     dirty=true;feedback.textContent=hint();
-    el("ideaReset").textContent=current?"取消编辑":"清空";
+    el("ideaReset").textContent=current?t("取消编辑"):t("清空");
     el("ideaReset").hidden=false;
-    category.options[0].textContent=body.value.trim()?"自动 · "+suggest():"自动分类";
+    category.options[0].textContent=body.value.trim()?bi("自动 · ","Auto · ")+t(suggest()):t("自动分类");
   }
   function render() {
     preview.innerHTML=chatMarkdown(body.value).html;
   }
   function displayPreview(on) {
     preview.hidden=!on;body.hidden=on;
-    el("ideaRender").textContent=on?"编辑原文":"预览";
+    el("ideaRender").textContent=on?t("编辑原文"):t("预览");
     if(on) render();
   }
   function imageURL(value) {
@@ -89,24 +95,24 @@ const researchIdeas=(()=>{
     current=note;dirty=false;
     send({type:"ideaEditing",active:false});
     body.value=note?.body||"";project.value=note?.project??scope.value;
-    el("ideaWrite").textContent=note?"查看记录":"随手记";
-    category.value=note?.category||"";category.options[0].textContent="自动分类";
+    el("ideaWrite").textContent=note?t("查看记录"):t("随手记");
+    category.value=note?.category||"";category.options[0].textContent=t("自动分类");
     stage.value=note?.stage||"初步想法";review.value=note?.reflection||"";
     review.hidden=!review.value;
-    el("ideaReflect").textContent=review.hidden?"＋ 复盘":"复盘";
+    el("ideaReflect").textContent=review.hidden?t("＋ 复盘"):t("复盘");
     setSource(note?.origin||"");setPhoto(note?.image||"");
     displayPreview(!!note && !!note.body);
     el("ideaMeta").hidden=!note;el("ideaReset").hidden=!note;
-    el("ideaReset").textContent=note?"返回列表":"清空";
-    el("ideaSave").textContent=note?"保存修改":"保存";
+    el("ideaReset").textContent=note?t("返回列表"):t("清空");
+    el("ideaSave").textContent=note?t("保存修改"):t("保存");
     if(note) {
       const old=note.revision<latest;
       el("ideaDate").textContent=new Date(note.stamp).toLocaleString("zh-CN",{dateStyle:"short",timeStyle:"short"})+" · 版本 "+note.revision+"/"+latest;
       el("ideaPrev").disabled=note.revision<=1;
       el("ideaNext").disabled=!old;
-      el("ideaArchive").textContent=note.archived?"还原":"归档";
+      el("ideaArchive").textContent=note.archived?t("还原"):t("归档");
       el("ideaArchive").disabled=old;
-      if(old) el("ideaSave").textContent="另存为最新版";
+      if(old) el("ideaSave").textContent=t("另存为最新版");
       if(!old && !note.archived) findRelated(note);
     }
   }
@@ -115,7 +121,7 @@ const researchIdeas=(()=>{
   }
   function expandRelations(on) {
     connections.hidden=!on;
-    el("ideaCollapse").textContent=on?"收起":"展开";
+    el("ideaCollapse").textContent=on?t("收起"):t("展开");
     el("ideaCollapse").setAttribute("aria-expanded",String(on));
   }
   el("ideaCollapse").onclick=()=>expandRelations(connections.hidden);
@@ -184,7 +190,7 @@ const researchIdeas=(()=>{
       pane.hidden=pane!==view;
       el(id).setAttribute("aria-pressed",String(pane===view));
     }
-    el("ideaWrite").textContent=form.hidden?(dirty?"返回草稿":"随手记"):(current?"查看记录":"随手记");
+    el("ideaWrite").textContent=form.hidden?(dirty?t("返回草稿"):t("随手记")):(current?t("查看记录"):t("随手记"));
     feedback.textContent="";showLast(panel);
     return viewToken;
   }
@@ -227,7 +233,7 @@ const researchIdeas=(()=>{
       const dots=el("ideaDots"), ratings=el("ideaRatings"), completed=el("ideaCompleted"), undo=el("ideaUndo");
       dots.replaceChildren();ratings.replaceChildren();completed.replaceChildren();
       const total=done.length+left;
-      el("ideaProgress").textContent=shortDate(data.day)+" · "+(total?"已回顾 "+done.length+" / "+total:"今日回顾");
+      el("ideaProgress").textContent=shortDate(data.day)+" · "+(total?bi("已回顾 ","Reviewed ")+done.length+" / "+total:t("今日回顾"));
       for(let i=0;i<total;i++) make("i",dots,"").className=i<done.length?"done":i===done.length?"active":"";
       undo.hidden=!done.length;
       async function respond(action,args) {
@@ -236,7 +242,7 @@ const researchIdeas=(()=>{
         for(const b of study.querySelectorAll("button")) b.disabled=true;
         try {
           const res=await command(action,{day:data.day,...args});
-          if(action==="rate") window.companion?.react("done",left===1?"今日回顾完成":args.rating==="已掌握"?"已掌握一条":"回顾已记录","review");
+          if(action==="rate") window.companion?.react("done",left===1?t("今日回顾完成"):args.rating==="已掌握"?"已掌握一条":"回顾已记录","review");
           if(token===viewToken) await daily(res.message);
           else refreshBadge();
         } catch(error) {
@@ -252,27 +258,27 @@ const researchIdeas=(()=>{
       el("ideaStudyPrompt").hidden=!card;
       el("ideaStudyCard").scrollTop=0;
       if(card) {
-        el("ideaStudyMeta").textContent=[card.project,card.category,card.stage,data.previous?"上次 · "+data.previous:"首次回顾"].filter(Boolean).join(" ／ ");
+        el("ideaStudyMeta").textContent=[card.project,t(card.category),t(card.stage),data.previous?bi("上次 · ","Last · ")+t(data.previous):bi("首次回顾","First review")].filter(Boolean).join(" ／ ");
         text.innerHTML=chatMarkdown(card.body).html;
         if(card.image) img.src=studyUrl=imageURL(card.image);
-        if(card.reflection) note.innerHTML=chatMarkdown("**复盘**\n\n"+card.reflection).html;
+        if(card.reflection) note.innerHTML=chatMarkdown("**"+t("复盘")+"**\n\n"+card.reflection).html;
         el("ideaStudyOpen").onclick=()=>load(card.id);
         for(const rating of ["已掌握","有启发","需要验证","暂时搁置"]) {
           const days=intervals[rating];
-          const b=make("button",ratings,rating);b.type="button";b.dataset.rating=rating;
-          make("small",b,days===1?"明天":days+" 天后");
+          const b=make("button",ratings,t(rating));b.type="button";b.dataset.rating=rating;
+          make("small",b,days===1?bi("明天","Tomorrow"):days+bi(" 天后"," days"));
           b.onclick=()=>respond("rate",{id:card.id,revision:card.revision,rating});
         }
       } else {
-        el("ideaStudyMeta").textContent=done.length?"今天的回顾已完成":"暂无到期灵感";
-        text.textContent=next?"下一次回顾安排在 "+next+"。":"在「随手记」保存想法后，就能在这里回顾。";
+        el("ideaStudyMeta").textContent=done.length?t("今天的回顾已完成"):t("暂无到期灵感");
+        text.textContent=next?bi("下一次回顾安排在 ","Next review on ")+next+bi("。","."):t("在「随手记」保存想法后，就能在这里回顾。");
       }
       for(const r of done) {
         const b=make("button",completed,"");b.type="button";
         excerpt("span",b,r.body||"图片记录");make("small",b,r.rating+" · "+shortDate(r.due)+" 再看");
         b.onclick=()=>load(r.id);
       }
-      feedback.textContent=message || (card?"选择反馈只安排复习，不改变验证状态。":"");
+      feedback.textContent=message || (card?t("选择反馈只安排复习，不改变验证状态。"):"");
       showLast(panel);
     } catch(error) {if(token===viewToken) report(error);}
   }
@@ -294,26 +300,26 @@ const researchIdeas=(()=>{
         if(!rows.length) continue;
         const group=make("details",groups,"");group.dataset.key=key;
         group.open=key!=="rating" || groups.childElementCount===1;
-        const summary=make("summary",group,label);
+        const summary=make("summary",group,t(label));
         make("small",summary,String(rows.length));
         for(const item of rows) {
           const b=make("button",group,"");b.type="button";b.title="打开这条灵感的最新版本";
           excerpt("span",b,item.body||"图片记录");
           if(item.reflection) excerpt("div",b,"复盘 · "+item.reflection);
-          make("small",b,[item.project,item.stage,item.rating?"反馈 · "+item.rating:"",key==="pending" && item.carried?"此前记录":""].filter(Boolean).join(" · "));
+          make("small",b,[item.project,t(item.stage),item.rating?bi("反馈 · ","Rating · ")+t(item.rating):"",key==="pending" && item.carried?bi("此前记录","Earlier"):""].filter(Boolean).join(" · "));
           b.onclick=()=>load(item.id);
         }
       }
       const brief=el("ideaBrief");
-      brief.textContent="新增 "+count.added+" 条  ·  验证与规则 "+count.verified+" 条  ·  教训 "+count.failed+" 条  ·  回顾 "+data.reviews+" 次";
+      brief.textContent=bi("新增 "+count.added+" 条  ·  验证与规则 "+count.verified+" 条  ·  教训 "+count.failed+" 条  ·  回顾 "+data.reviews+" 次",`${count.added} new · ${count.verified} verified · ${count.failed} lessons · ${data.reviews} reviews`);
       const focus=data.items.find(i=>i.pending && i.rating==="需要验证") || data.items.find(i=>i.pending);
       if(focus) {
         const b=make("button",brief,"");b.type="button";
         excerpt("span",b,"下一步核对 · "+(focus.body||"图片记录"));
         b.onclick=()=>load(focus.id);
       }
-      if(!groups.childElementCount) make("p",groups,"这周还没有可汇总的灵感。");
-      feedback.textContent=count.pending?"还有 "+count.pending+" 条待验证。点开一条，写下最小可行的验证步骤。":"按周一至周日汇总，点击记录打开最新版。";
+      if(!groups.childElementCount) make("p",groups,bi("这周还没有可汇总的灵感。","No ideas this week."));
+      feedback.textContent=count.pending?"还有 "+count.pending+" 条待验证。点开一条，写下最小可行的验证步骤。":bi("按周一至周日汇总，点击记录打开最新版。","Monday to Sunday. Click a note to open its latest version.");
       showLast(panel);
     } catch(error) {if(token===viewToken) report(error);}
   }
@@ -333,7 +339,7 @@ const researchIdeas=(()=>{
     if(limited) hint.textContent+=" 仅列出最近 3000 条。";
     feedback.textContent="";
     if(!pair) {
-      hint.textContent=pool.length<2?"至少需要两条有文字的灵感。可先写下一个方法和一个想研究的问题。":
+      hint.textContent=pool.length<2?bi("至少需要两条有文字的灵感。可先写下一个方法和一个想研究的问题。","Add two ideas with text, such as a method and an open question."):
         manual?"请选择两条不同的记录，或更换项目范围。":"没有匹配的组合。可切换到自由配对，手选两条灵感。";
       return;
     }
@@ -379,7 +385,7 @@ const researchIdeas=(()=>{
     const l=subset(left),r=subset(right);
     pos=0;
     el("fusionManual").hidden=!manual;
-    el("fusionMode").textContent=manual?"自动推荐":"自由配对";
+    el("fusionMode").textContent=manual?t("自动推荐"):t("自由配对");
     if(manual) {
       setChoices(pickA,l,idA);
       setChoices(pickB,r.filter(n=>n.id!==pickA.value),idB);
@@ -398,9 +404,9 @@ const researchIdeas=(()=>{
       const projects=[...new Set(pool.map(n=>n.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh"));
       for(const select of [left,right]) {
         const before=select.value;
-        select.replaceChildren(new Option(select===left?"A · 全部项目":"B · 全部项目",""));
+        select.replaceChildren(new Option((select===left?"A · ":"B · ")+t("全部项目"),""));
         for(const name of projects) select.add(new Option(name,"#"+name));
-        if(pool.some(n=>!n.project)) select.add(new Option("未分组","#"));
+        if(pool.some(n=>!n.project)) select.add(new Option(bi("未分组","No project"),"#"));
         if([...select.options].some(o=>o.value===before)) select.value=before;
       }
       const wasUngrouped=ungrouped;
@@ -467,12 +473,12 @@ const researchIdeas=(()=>{
         const text=document.createElement("span"), meta=document.createElement("small");
         if(item.body) text.innerHTML=chatMarkdown(item.body.replace(/\s+/g," ")).html;
         else text.textContent="图片记录";
-        meta.textContent=[item.category,item.project,item.stage,item.image?"附图":"",item.links && !item.archived?"关联 "+item.links+" 条":"",new Date(item.stamp).toLocaleDateString("zh-CN")].filter(Boolean).join(" · ");
+        meta.textContent=[t(item.category),item.project,t(item.stage),item.image?bi("附图","Image"):"",item.links && !item.archived?"关联 "+item.links+" 条":"",new Date(item.stamp).toLocaleDateString(document.documentElement.lang)].filter(Boolean).join(" · ");
         row.append(text,meta);row.onclick=()=>load(item.id);
         rows.append(row);
       }
       el("ideaMore").hidden=!result.more;
-      if(!library.hidden) feedback.textContent=notice || (rows.childElementCount?"":(search.value||scope.value||kind.value?"没有匹配的记录。":"这里还没有记录。"));
+      if(!library.hidden) feedback.textContent=notice || (rows.childElementCount?"":(search.value||scope.value||kind.value?bi("没有匹配的记录。","No matching ideas."):bi("这里还没有记录。","No ideas yet.")));
     } catch(error) {if(token===listing) report(error);}
   }
   async function load(id,revision=0,appendFrom=null) {
@@ -508,7 +514,7 @@ const researchIdeas=(()=>{
     send({type:"ideaEditing",active:true});
     try {
       const saved=await command("save",value);
-      window.companion?.react("done",archive?"灵感已更新":value.fusionA || value.supplement?"已关联灵感":value.reflection?"已保存复盘":"已存灵感","idea");
+      window.companion?.react("done",archive?"灵感已更新":value.fusionA || value.supplement?"已关联灵感":value.reflection?"已保存复盘":t("已存灵感"),"idea");
       refreshBadge();
       const editing=!!current;
       reset();
@@ -621,7 +627,7 @@ const researchIdeas=(()=>{
     } else if(m.type==="ideaOpen") open();
     else if(m.type==="ideaShortcut") {
       shortcut=m.available;
-      el("ideaButton").title=el("orbIdea").title=shortcut?"科研灵感 · Ctrl + Alt + I":"科研灵感";
+      el("ideaButton").title=el("orbIdea").title=shortcut?"科研灵感 · Ctrl + Alt + I":t("科研灵感");
     }
   });
   send({type:"ideaInit"});

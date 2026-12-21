@@ -10,12 +10,13 @@ using System.Web.Script.Serialization;
 internal static class DeepSeek
 {
     const string Endpoint="https://api.deepseek.com/chat/completions";
-    static string Model { get {return Environment.GetEnvironmentVariable("DEEPSEEK_MODEL") ?? "deepseek-flash";} }
+    internal static string Model="deepseek-flash";
+    internal static Func<string> GetKey=()=>"";
     static readonly Encoding Utf8=new UTF8Encoding(false);
 
     static string ApiKey() {
-        string key=Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY");
-        if(String.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("请在本机设置 DEEPSEEK_API_KEY，再重新启动 ResearchMate。");
+        string key=GetKey();
+        if(String.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("请在「设置 → 模型服务」中配置 DeepSeek 密钥。");
         return key.Trim();
     }
 

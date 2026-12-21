@@ -20,5 +20,11 @@ __pycache__/
 .env*
 config.json
 preferences.json
+services.json
+research-tasks.json
+paper-library/
+floating-chats/
+chats-deepseek/
+chats-openai/
 secrets/
 profiles/

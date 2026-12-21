@@ -22,11 +22,17 @@
   const model=el("chatModel");
   let localThread=true,selectedModel="",refreshingModels=false;
   function displayModels(models,preferred) {
+    if(services.provider!=="codex") {
+      selectedModel=services[services.provider+"Model"];
+      model.replaceChildren(new Option(selectedModel,selectedModel));
+      model.title=providerName()+" · "+selectedModel;
+      return;
+    }
     const choices=models || [];
     selectedModel=preferred || choices.find(item=>item.default)?.id || choices[0]?.id || "";
     model.replaceChildren();
     if(!choices.some(item=>item.id===selectedModel)) {
-      model.add(new Option(selectedModel || "默认模型",selectedModel));
+      model.add(new Option(selectedModel || t("默认模型"),selectedModel));
     }
     for(const item of choices) {
       const label=item.label.replace(/^(GPT-\d+(?:\.\d+)?)-/i,"$1 ");
@@ -34,16 +40,16 @@
       option.title=item.label;
       model.add(option);
     }
-    model.add(new Option("刷新模型列表…","refresh"));
+    model.add(new Option(t("刷新模型列表…"),"refresh"));
     model.value=selectedModel;
-    model.title=selectedModel || "使用 Codex 默认模型";
+    model.title=selectedModel || t("使用 Codex 默认模型");
   }
   displayModels(preferences.models,preferences.chatModel);
   model.onchange=()=>{
     if(model.value==="refresh") {
       model.value=selectedModel;
       refreshingModels=true;update();
-      status.textContent="正在读取可用模型…";
+      status.textContent=t("正在读取可用模型…");
       cmd("chatModels");return;
     }
     selectedModel=model.value;model.title=selectedModel;
@@ -65,11 +71,11 @@
     card.hidden=dismissed || !history.hidden || !preview.hasChildNodes();
     if(wasHidden && !card.hidden) showLast(card);
     el("chatThinking").hidden=!busy;
-    el("chatThinking").title=reply?"正在生成回答":"Codex 正在思考";
+    el("chatThinking").title=reply?"正在生成回答":providerName()+bi(" 正在思考"," is thinking");
     el("chatThinking").setAttribute("aria-label",el("chatThinking").title);
     el("chatSubmit").disabled=busy || loading || preparingFiles>0 || (!question.value.trim() && !attachments.length);
     el("chatAttach").disabled=loading;
-    model.disabled=busy || refreshingModels;
+    model.disabled=services.provider!=="codex" || busy || refreshingModels;
     el("chatJump").disabled=!threadId;
     el("chatBrowse").disabled=loading;
     el("chatNew").disabled=busy;
@@ -80,7 +86,7 @@
   function foldAnswer(container,button,folded) {
     container.classList.toggle("folded-answer",folded);
     button.setAttribute("aria-expanded",String(!folded));
-    button.title=folded?"展开这条回答":"收起这条回答";button.textContent=folded?"展开回答":"收起";
+    button.title=folded?t("展开这条回答"):t("收起这条回答");button.textContent=folded?t("展开回答"):t("收起");
     container.querySelector(".answer-fold").inert=folded;
   }
   el("foldReply").onclick=()=>foldAnswer(card,el("foldReply"),!card.classList.contains("folded-answer"));
@@ -97,7 +103,7 @@
     if(activePanel==="chat") send({type:"chatLayout",view:open?"history":"compact"});
     const button=el("chatHistory");
     button.setAttribute("aria-expanded",String(open));
-    button.title=open?"收起对话历史":"展开对话历史";
+    button.title=open?t("收起对话历史"):t("展开对话历史");
     button.setAttribute("aria-label",button.title);
     update();
     if(open) {
@@ -116,6 +122,7 @@
     const p=document.createElement(cls==="assistant"?"div":"p");p.className=cls;
     if(cls==="assistant") {
       p.innerHTML='<div class="answer-heading"><strong>Codex</strong><button class="paw" type="button"></button></div><div class="answer-fold"><div class="answer-inner"><div class="answer-prose"></div></div></div>';
+      p.querySelector("strong").textContent=providerName();
       const button=p.querySelector(".paw");
       button.onclick=()=>{
         const folded=!p.classList.contains("folded-answer");foldAnswer(p,button,folded);
@@ -129,22 +136,42 @@
   }
   function addCapture(row,source) {
     const collect=document.createElement("button");
-    collect.type="button";collect.textContent="记灵感";collect.className="chat-capture";
-    collect.onclick=e=>{e.stopPropagation();researchIdeas.capture(source,"Codex · "+title.textContent);};
+    collect.type="button";collect.textContent=bi("记灵感","Save idea");collect.className="chat-capture";
+    collect.onclick=e=>{e.stopPropagation();researchIdeas.capture(source,providerName()+" · "+title.textContent);};
     row.querySelector(".answer-heading").append(collect);
   }
   function line(cls,text) {
     const p=messageNode(cls,text);
     log.append(p);log.scrollTop=log.scrollHeight;return p;
   }
+  function fillScopes() {
+    scope.replaceChildren(new Option(t("浮窗对话 · 本机"),"floating"));
+    if(services.provider==="codex") scope.add(new Option(t("全部对话 · Codex"),"recent"));
+  }
+  document.addEventListener("providerChanged",({detail})=>{
+    const direct=services.provider!=="codex";
+    if(detail.changed) {
+      projectId=null;projects=[];ordinary=false;
+      if(key || threadId) reset(activePanel==="chat");
+    }
+    if(detail.changed || !key) fillScopes();
+    if(!threadId && !log.childElementCount)title.textContent=picker.hidden?t("当前对话"):t("对话历史");
+    el("chatJump").hidden=direct;
+    el("threadArchive").parentElement.hidden=direct;
+    el("chatButton").title=providerName()+bi(" 对话"," chat");
+    el("fusionAsk").textContent=bi("推演 ↗","Draft prompt ↗");
+    el("paperTip").textContent=bi("索引保存在本机。自动跟随会读取前台 PDF 与选段。提问时将相关片段发送给 ","Local index. Follow reads the active PDF and selection. Questions share relevant excerpts with ")+providerName()+".";
+    displayModels(preferences.models,preferences.chatModel);
+    update();paintPaper();updateContext();
+  });
   function showPicker(open) {
     clearTimeout(searchTimer);
     browseRequest++;activityRequest++;
     picker.hidden=!open;log.hidden=open;
-    el("chatBrowse").textContent=open?"返回当前对话":"对话列表";
+    el("chatBrowse").textContent=open?t("返回当前对话"):t("对话列表");
     el("chatBrowse").hidden=open && !threadId && !log.childElementCount;
     title.hidden=open && !el("chatBrowse").hidden;
-    if(!threadId && !log.childElementCount) title.textContent=open?"对话历史":"当前对话";
+    if(!threadId && !log.childElementCount) title.textContent=open?t("对话历史"):t("当前对话");
     el("chatBrowse").setAttribute("aria-expanded",String(open));update();
     if(open) {
       scope.value="floating";el("threadArchive").checked=false;el("threadSearch").value="";
@@ -154,7 +181,7 @@
   function listThreads(more) {
     clearTimeout(searchTimer);
     if(!more) {el("threadRows").replaceChildren();threadCursor=null;}
-    el("threadMore").hidden=true;el("threadStatus").textContent="正在读取…";
+    el("threadMore").hidden=true;el("threadStatus").textContent=t("正在读取…");
     cmd("chatList",{request:++browseRequest,scope:scope.value,search:el("threadSearch").value.trim(),archived:el("threadArchive").checked,cursor:more?threadCursor:null});
   }
   function updateActivity(force=false) {
@@ -209,7 +236,7 @@
   }
   function selectionCount() {
     el("kbAsk").disabled=!chosen.size;
-    el("kbAsk").textContent=chosen.size?"提问 · "+chosen.size:"对比提问";
+    el("kbAsk").textContent=chosen.size?"提问 · "+chosen.size:t("对比提问");
     el("kbAsk").title=[...chosen.values()].map(d=>d.title).join("\n");
   }
   function drawLibrary(r) {
@@ -251,7 +278,7 @@
       return;
     }
     kbDoc=r;
-    hint.textContent="本地文献卡 · 提问或生成研究卡时才向 Codex 发送原文片段";
+    hint.textContent=bi("本机保存 · 提问或生成研究卡时发送原文片段给 ","Questions and cards share excerpts with ")+providerName();
     const detail=el("kbDetail"),meta=r.meta;
     detail.replaceChildren(kbNode("strong",meta.title||r.title),
       kbNode("small",[meta.authors,meta.year,meta.doi,r.total?r.total+" 页":""].filter(Boolean).join(" · ")));
@@ -265,7 +292,7 @@
     el("kbNote").value=notes.get(r.id)??r.note;
     el("kbSaved").textContent=notes.has(r.id)?"尚未保存":r.op==="note"?"已保存在本机":"笔记仅保存在本机";
     el("kbGenerate").disabled=r.status!=="ready";
-    el("kbGenerate").textContent=r.summary?"重新生成研究卡":"生成研究卡";
+    el("kbGenerate").textContent=r.summary?"重新生成研究卡":t("生成研究卡");
   }
   function prepareLibrary(docs,card=false) {
     if(busy||loading||attachments.length||preparingFiles||question.value.trim()){
@@ -309,14 +336,14 @@
     el("kbCurrent").disabled=!p.id||!p.path;
     el("kbScope").hidden=!libraryScope;
     if(libraryScope)el("kbScope").querySelector("span").textContent=
-      (libraryScope.card?"生成研究卡 · 发送后保存到本机":"知识库提问")+" · 发送所选原文片段给 Codex · "+
+      (libraryScope.card?"生成研究卡 · 发送后保存到本机":"知识库提问")+bi(" · 发送所选原文片段给 "," · Share excerpts with ")+providerName()+" · "+
       libraryScope.docs.map(d=>d.title.slice(0,32)).join(" / ");
-    name.textContent=has?(use?"":"可切换 · ")+p.title:(p.error|| (p.mode==="off"?"论文感知已关闭":"论文感知 · 等待 PDF"));
-    name.title=(p.path||p.title||"")+" · "+desc+" · 点击查看设置";
+    name.textContent=has?(use?"":"可切换 · ")+p.title:(p.error|| (p.mode==="off"?t("论文感知已关闭"):t("论文感知 · 等待 PDF")));
+    name.title=(p.path||p.title||"")+" · "+desc+bi(" · 点击查看设置"," · Settings");
     el("paperPage").textContent=p.status==="indexing"?"索引中":p.status==="web"&&!p.selection?"需选段":p.status==="scan"?"扫描件":
-      p.page?"第 "+p.page+(p.total?" / "+p.total:"")+" 页":p.total?p.total+" 页":"";
-    el("paperPin").textContent=locked?"已锁定":p.mode==="off"?"开启":has?"跟随":"选 PDF";
-    el("paperPin").title=locked?"恢复自动跟随":has?"锁定本篇论文":"选择本地 PDF 或开启跟随";
+      p.page?bi("第 ","Page ")+p.page+(p.total?" / "+p.total:"")+bi(" 页",""):p.total?p.total+" 页":"";
+    el("paperPin").textContent=locked?t("已锁定"):p.mode==="off"?t("开启"):has?t("跟随"):t("选 PDF");
+    el("paperPin").title=locked?t("恢复自动跟随"):has?t("锁定本篇论文"):t("选择本地 PDF 或开启跟随");
     el("paperPin").setAttribute("aria-pressed",String(locked));
     el("paperUse").hidden=!has || !!use || !!libraryScope;
     el("ideaPaper").hidden=!has;
@@ -338,14 +365,14 @@
     }
     const recent=el("paperRecent");
     if(document.activeElement!==recent) {
-      recent.replaceChildren(new Option("最近阅读 · 选择后锁定",""));
+      recent.replaceChildren(new Option(t("最近阅读 · 选择后锁定"),""));
       for(const doc of p.recent||[]) {
         const o=new Option(doc.title+" · "+doc.path,doc.id);o.title=doc.path;recent.add(o);
       }
       recent.hidden=!p.recent?.length;
     }
     el("paperInfo").textContent=[p.error||desc, p.ms!=null&&has?"识别 "+p.ms+" ms":"", p.cost?"索引 "+p.cost+" ms":"",sourceInfo].filter(Boolean).join(" · ");
-    question.placeholder=libraryScope?"针对所选文献提问…":use?(p.selection?"针对选段提问…":"针对这篇论文提问…"):"问点什么…";
+    question.placeholder=libraryScope?t("针对所选文献提问…"):use?(p.selection?t("针对选段提问…"):t("针对这篇论文提问…")):t("问点什么…");
   }
   function syncPaper(force=false) {
     if(libraryScope)return;
@@ -359,18 +386,18 @@
     if(busy || preparingFiles || loading || (!force && p.mode!=="off" && (question.value.trim() || attachments.length || ordinary ||
       (!linked && (threadId || log.childElementCount || !picker.hidden)))))return;
     const wasOpen=!history.hidden,old=question.value;
-    if(attachments.length){status.textContent="请先处理已添加的附件。";return;}
+    if(attachments.length){status.textContent=t("请先处理已添加的附件。");return;}
     if(key || threadId || log.childElementCount || !history.hidden)reset(false,true);
     ordinary=false;projectId=null;linked=p.id?p:null;
     question.value=old;fitQuestion();
-    if(linked?.thread) {
+    if(services.provider==="codex" && linked?.thread) {
       threadId=linked.thread;title.textContent=linked.title;
       if(wasOpen) showHistory(true);
     }
     update();
   }
   document.addEventListener("paperOpenChat",()=>{syncPaper();paintPaper();});
-  el("ideaAnswer").onclick=()=>researchIdeas.capture(rawAnswer,"Codex · "+title.textContent);
+  el("ideaAnswer").onclick=()=>researchIdeas.capture(rawAnswer,providerName()+" · "+title.textContent);
   el("ideaPaper").onclick=()=>researchIdeas.capture(sensed.selection||"",sensed.title+(sensed.page?" · 第 "+sensed.page+" 页":""));
   el("paperOptions").onclick=el("paperName").onclick=()=>paperDetails(paperMore.hidden);
   el("paperQuote").onclick=()=>paperDetails(true);
@@ -402,7 +429,7 @@
     if(key) cmd("chatEnd");
     key=open||stay?++sequence:0;busy=false;reply=null;log.replaceChildren();question.value="";
     clearAttachments();foldedMessages.clear();foldAnswer(card,el("foldReply"),false);
-    threadId=null;threadCursor=null;turnCursor=null;lastRead=0;loading=false;title.textContent="当前对话";
+    threadId=null;threadCursor=null;turnCursor=null;lastRead=0;loading=false;title.textContent=t("当前对话");
     el("threadRows").replaceChildren();el("threadStatus").textContent="";showPicker(false);
     preview.replaceChildren();status.textContent="";showHistory(false);historyTop=null;fitQuestion();
     if(stay) cmd("chatNew");
@@ -415,6 +442,10 @@
   function submit(includePaper=true) {
     if(busy || loading) {status.textContent="请等当前内容加载完成后再发送。";return;}
     if(preparingFiles) return;
+    if(services.provider!=="codex" && ["missing","locked"].includes(services[services.provider+"Source"])) {
+      status.textContent=bi("请在「更多 → 设置」中配置 ","Open More → Settings to configure ")+providerName()+" API Key";
+      return;
+    }
     const files=attachments.filter(a=>a.file).map(a=>a.file),images=attachments.filter(a=>a.url).map(a=>a.url);
     const text=question.value.trim() || (images.length?"请描述图片中的内容。":"");
     if(!text && !files.length) return;
@@ -432,7 +463,7 @@
     if(!threadId) title.textContent=(text || files.map(f=>f.name).join("、")).slice(0,64);
     if(files.length) line("paper","文献 · "+files.map(f=>f.name).join("、"));
     if(text) line("user",(images.length?"图片 · "+images.length+" 张\n":"")+text);
-    status.textContent=files.length?"正在打开文献…":"正在连接 Codex…";
+    status.textContent=files.length?"正在打开文献…":bi("正在连接 ","Connecting to ")+providerName()+"…";
     startClock();
     const msg={type:"chatSend",chatKey:key,threadId,projectId,model:selectedModel,question:text,images,count:files.length};
     if(libraryScope)msg.libraryScope=libraryScope;
@@ -604,7 +635,7 @@
       if(epoch!==attachmentEpoch) return;
       const combined=attachments.concat(staged),images=combined.filter(a=>a.url);
       if(images.length>8 || images.reduce((sum,a)=>sum+a.url.length,0)>18*1024*1024) throw Error("图片过多或过大，请分次发送。");
-      attachments=combined;staged.length=0;status.textContent="点发送会将附件交给 Codex。只发文献可留待后续提问。";drawAttachments();
+      attachments=combined;staged.length=0;status.textContent=bi("点发送会将附件交给 ","Send attachments to ")+providerName()+bi("。只发文献可留待后续提问。"," for follow-up questions.");drawAttachments();
     } catch(err) {if(epoch===attachmentEpoch) status.textContent=err.message.startsWith("图片过多")?err.message:"无法读取图片，请重新选择。";return;}
     finally {
       for(const a of staged) if(a.thumb) URL.revokeObjectURL(a.thumb);
@@ -613,12 +644,13 @@
     question.focus({preventScroll:true});
   }
   window.addEventListener("paste",e=>{
-    if(e.target===el("commandInput") || activePanel!=="chat") return;
+    if(!el("setup").hidden || e.target===el("commandInput") || activePanel!=="chat") return;
     const files=Array.from(e.clipboardData?.items||[]).filter(i=>i.kind==="file").map(i=>i.getAsFile()).filter(Boolean);
     if(!files.length) return;
     e.preventDefault();e.stopImmediatePropagation();attach(files);
   },true);
   window.addEventListener("drop",e=>{
+    if(!el("setup").hidden) {e.preventDefault();return;}
     const files=Array.from(e.dataTransfer.files);
     const chatImage=activePanel==="chat" && files.some(isImage);
     if(!files.length || !(files.some(isPaper) || chatImage)) return;
@@ -656,22 +688,22 @@
         if(m.request!==browseRequest) break;
         if(m.projects) projects=m.projects;
         const picked=scope.value;
-        scope.replaceChildren(new Option("浮窗对话 · 本机","floating"),new Option("全部对话 · Codex","recent"));
+        fillScopes();
         const group=document.createElement("optgroup");group.label="项目";
         for(const p of projects) group.append(new Option(p.name,p.id));
-        if(projects.length) scope.append(group,new Option("未归入项目","ungrouped"));
+        if(projects.length) scope.append(group,new Option(bi("未归入项目","Unassigned"),"ungrouped"));
         if(Array.from(scope.options).some(o=>o.value===picked)) scope.value=picked;
-        for(const t of m.threads) {
-          const row=document.createElement("button");row.type="button";row.dataset.thread=t.id;
-          row.dataset.project=t.project||"";row.title=t.title;
-          const label=document.createElement("span");label.textContent=t.title;row.append(label);
-          const groupName=projects.find(p=>p.id===t.project)?.name;
+        for(const thread of m.threads) {
+          const row=document.createElement("button");row.type="button";row.dataset.thread=thread.id;
+          row.dataset.project=thread.project||"";row.title=thread.title;
+          const label=document.createElement("span");label.textContent=thread.title;row.append(label);
+          const groupName=projects.find(p=>p.id===thread.project)?.name;
           if(scope.value==="recent" && groupName) {const tag=document.createElement("small");tag.textContent=groupName;row.append(tag);}
-          const spinner=document.createElement("i");spinner.className="spinner";spinner.hidden=!t.active && !(busy && t.id===threadId);spinner.title="正在生成回答";row.append(spinner);
+          const spinner=document.createElement("i");spinner.className="spinner";spinner.hidden=!thread.active && !(busy && thread.id===threadId);spinner.title=t("正在生成回答");row.append(spinner);
           el("threadRows").append(row);
         }
         threadCursor=m.cursor;el("threadMore").hidden=!threadCursor;
-        el("threadStatus").textContent=el("threadRows").childElementCount?"":"没有找到对话。";updateActivity(true);break;
+        el("threadStatus").textContent=el("threadRows").childElementCount?"":bi("没有找到对话。","No chats yet.");updateActivity(true);break;
       }
       case "chatActivity":
         if(m.request===activityRequest) for(const row of el("threadRows").children) row.querySelector(".spinner").hidden=!m.ids.includes(row.dataset.thread) && !(busy && threadId===row.dataset.thread);
@@ -688,9 +720,9 @@
       }
       case "chatBrowseError":
         if(!picker.hidden && m.request===browseRequest) el("threadStatus").textContent=m.message;
-        else if(m.request===loadRequest) {loading=false;status.textContent=m.message;update();}
+        else if(m.request===loadRequest) {loading=false;status.textContent=serviceMessage(m.message);update();}
         break;
-      case "chatStatus":status.textContent=m.message;break;
+      case "chatStatus":status.textContent=serviceMessage(m.message);break;
       case "chatRead":line("paper","已读 · "+m.name);break;
       case "chatDelta": {
         if(waitClock) stopClock();
@@ -702,10 +734,10 @@
         if(libraryScope?.card){libraryScope.card=false;paintPaper();}
         stopClock();renderReply(true);busy=false;lastRead=Date.now();
         if(linked)paperCmd("refresh");
-        status.textContent=m.warning || (reply?"":"文献已读，可以直接追问。");
+        status.textContent=m.warning || (reply?"":bi("文献已读，可以直接追问。","Paper ready for follow-up questions."));
         if(!picker.hidden && scope.value==="floating") listThreads(false);
-        update();window.companion?.react("done",reply?"回答完成":"文献已读");break;
-      case "chatError":stopClock();renderReply(false);busy=false;refreshingModels=false;status.textContent=m.message;update();window.companion?.react("error","问答未完成");break;
+        update();window.companion?.react("done",reply?bi("回答完成","Answered"):bi("文献已读","Paper ready"));break;
+      case "chatError":stopClock();renderReply(false);busy=false;refreshingModels=false;status.textContent=serviceMessage(m.message);update();window.companion?.react("error",bi("问答未完成","Chat failed"));break;
     }
   });
   update();

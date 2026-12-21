@@ -902,7 +902,6 @@ body:not([data-fold=full]) #palette,body:has(#palette:not([hidden])) #surfaces {
 }
 
 @scope (:root:has(#exitApp)) {
-#quickTools {grid-template-columns:repeat(4,minmax(0,1fr))}
 #context {min-width:70px}
 #strip .rail-action {padding-inline:7px}
 #strip #todoButton.has-tasks::after {content:"";width:5px;height:5px;background:var(--pink);border-radius:50%}

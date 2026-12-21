@@ -28,12 +28,12 @@ Copy-Item -Path ui/*.js,ui/*.svg,ui/*.css,ui/*.html -Destination "$out/ui" -Forc
 Copy-Item -Path researchmate/*.py -Destination "$out/researchmate" -Force
 Copy-Item -Path licenses/*.txt -Destination "$out/licenses" -Force
 Copy-Item -Path LICENSE,*.md -Destination $out -Force
-Copy-Item -LiteralPath docs/toolbar.png -Destination "$out/docs" -Force
+Copy-Item -Path docs/*.png -Destination "$out/docs" -Force
 Copy-Item -LiteralPath tests/README.md -Destination "$out/tests" -Force
 $fw="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319"
 $compiler="$fw/csc.exe"
 $sources=(Get-ChildItem -Path desktop/*.cs).FullName
-& $compiler /nologo /platform:x64 /target:winexe /codepage:65001 "/out:$out/ResearchMate.exe" /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/reference:$fw/WPF/UIAutomationClient.dll" "/reference:$fw/WPF/UIAutomationTypes.dll" "/reference:$fw/WPF/WindowsBase.dll" $sources
+& $compiler /nologo /platform:x64 /target:winexe /codepage:65001 "/out:$out/ResearchMate.exe" /reference:System.Security.dll /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/reference:$fw/WPF/UIAutomationClient.dll" "/reference:$fw/WPF/UIAutomationTypes.dll" "/reference:$fw/WPF/WindowsBase.dll" $sources
 if($LASTEXITCODE){throw 'ResearchMate compilation failed'}
 Write-Host "Built $out/ResearchMate.exe"
 if($Run){Start-Process -FilePath "$out/ResearchMate.exe" -WorkingDirectory $out -WindowStyle Normal}

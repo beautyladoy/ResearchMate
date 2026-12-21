@@ -16,13 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'dist/ResearchMate/ResearchMate.exe'
 
 
-async def exercise(home, http, reopen=False):
+async def exercise(home, http, reopen=False, offline=False):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
     env=dict(os.environ, RESEARCHMATE_HOME=str(home), RESEARCHMATE_PYTHON=sys.executable,
              WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f'--remote-debugging-port={port}')
+    if offline:
+        home.mkdir(exist_ok=True)
+        env["RESEARCHMATE_PYTHON"] = str(home / "missing-python.exe")
     env.pop('DEEPSEEK_API_KEY',None)
+    env.pop('OPENAI_API_KEY',None)
+    env.pop('DEEPSEEK_MODEL',None)
     proc=subprocess.Popen([str(APP)],env=env,cwd=home)
     ws=None
     errors=[]
@@ -60,7 +65,7 @@ async def exercise(home, http, reopen=False):
             return r['result'].get('value')
 
         async def wait(expr):
-            for _ in range(80):
+            for _ in range(150):
                 if await js('!!('+expr+')'):
                     return
                 await asyncio.sleep(.1)
@@ -77,11 +82,69 @@ async def exercise(home, http, reopen=False):
         await js("window.click=id=>el(id).click();window.root=document.documentElement")
         if reopen:
             await wait("root.dataset.scheme==='dark' && root.dataset.avatar==='peach' && el('todoCount').innerText.includes('2')")
-            print('PASS restart, native theme, companion and tasks')
+            await wait("services.completed && el('setup').hidden")
+            await js("click('moreTools');click('setupOpen')")
+            await wait("!el('setup').hidden && !el('apiPage').hidden")
+            await snap('dark-settings')
+            await js("click('setupSkip')")
+            print('PASS restart, saved setup, native theme, companion and tasks')
             return
+        await wait("!el('setup').hidden && el('envRows').children.length===5")
+        await wait("!el('rescan').disabled")
+        if offline:
+            assert await js("el('envRows').children[1].dataset.state==='help'")
+            await js("click('setupSkip')")
+            await wait("el('setup').hidden && services.completed")
+            await js("click('todoButton');el('todoTitle').value='Offline';click('todoSave')")
+            await wait("el('todoItems').innerText.includes('Offline')")
+            print('PASS missing Python, skip setup and offline tasks')
+            return
+        await snap('welcome')
+        assert await js("el('envRows').children[1].dataset.state==='ok'")
+        await js("""window.changeLanguage=value=>{el('setupLanguage').value=value;el('setupLanguage').dispatchEvent(new Event('change'))};
+          changeLanguage('en');click('setupSave');document.querySelector('[data-provider=openai]').click();click('testService')""")
+        await wait("el('probeStatus').innerText.includes('API key')")
+        await js("el('apiModel').dispatchEvent(new Event('input'));el('apiSecret').dispatchEvent(new Event('input'))")
+        await snap('models')
+        await js("""el('apiSecret').value='test-key-for-local-smoke';
+          el('apiSecret').dispatchEvent(new Event('input'));click('setupSave')""")
+        await wait("el('setup').hidden && services.provider==='openai' && root.lang==='en'")
+        assert 'test-key-for-local-smoke' not in (home/'services.json').read_text('utf8')
+        assert await js("el('chatButton').innerText==='Ask' && el('chatJump').hidden && el('threadScope').options.length===1")
+        await js("click('ideaButton')")
+        await snap('english-ideas')
+        assert await js("el('ideaStage').value==='初步想法' && el('ideaStage').selectedOptions[0].text==='Draft'")
+        await js("click('ideaClose');click('todoButton')")
+        await snap('english-tasks')
+        await js("click('todoClose');click('commandOpen')")
+        await snap('english-commands')
+        assert await js("el('commandHint').textContent.includes('Complete')")
+        await js("click('commandClose');click('chatButton');click('chatHistory')")
+        await wait("el('threadStatus').textContent==='No chats yet.'")
+        await snap('english')
+        direct=home/'chats-openai'
+        direct.mkdir(exist_ok=True)
+        thread='00000000-0000-4000-8000-000000000001'
+        (direct/(thread+'.jsonl')).write_text('\n'.join(json.dumps(row) for row in [
+            dict(id=thread, title='Resume fixture', archived=False, project=None),
+            dict(role='paper', text='Paper', notes='not shown'),
+            dict(role='assistant', text='Fixture answer')
+        ])+'\n', encoding='utf-8')
+        await js("el('threadSearch').dispatchEvent(new Event('input'))")
+        await wait("el('threadRows').firstChild")
+        await js("el('threadRows').firstChild.click()")
+        await wait("el('chatLog').innerText.includes('Fixture answer')")
+        assert await js("!el('chatLog').innerText.includes('not shown')")
+        await js("click('chatEnd');click('moreTools');click('setupOpen')")
+        await wait("!el('setup').hidden && !el('removeSecret').hidden")
+        await js("""click('removeSecret');changeLanguage('zh');document.querySelector('[data-provider=codex]').click();click('setupSave')""")
+        await wait("el('setup').hidden && services.provider==='codex' && root.lang==='zh-CN'")
+        assert not json.loads((home/'services.json').read_text('utf8'))['openaiProtected']
+        print('PASS environment, language, offline key test, protected key write/remove, provider switching')
         await snap('toolbar')
         await js("click('moreTools')")
         await snap('tools')
+        assert await js("el('translate').offsetTop===el('exitApp').offsetTop")
         await js("click('personalOpen');document.querySelector('input[value=peach]').click();click('personalOpen');click('readerTheme');click('moreTools')")
         await js("click('commandOpen')")
         await call('Input.insertText',text='\\i')
@@ -149,6 +212,7 @@ async def main():
             with sqlite3.connect(home/'research-ideas.sqlite3') as db:
                 assert db.execute('select count(*) from notes').fetchone()[0]==1
             await exercise(home,http,True)
+            await exercise(home/"offline",http,offline=True)
 
 if __name__=='__main__':
     asyncio.run(main())

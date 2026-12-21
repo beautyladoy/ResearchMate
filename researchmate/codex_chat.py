@@ -33,9 +33,9 @@ def write_local(path, content):
         Path(temp.name).unlink(missing_ok=True)
 
 
-def save_chat(thread, title, messages, project=None, archived=False):
+def save_chat(thread, title, messages, project=None, archived=False, directory="floating-chats"):
     """First line is the list entry. The remaining lines contain only visible text."""
-    path = config.APP_DIR / "floating-chats" / (str(UUID(thread)) + ".jsonl")
+    path = config.APP_DIR / directory / (str(UUID(thread)) + ".jsonl")
     previous = path.read_bytes() if path.exists() else b""
     if not previous:
         header = dict(id=thread, title=title, project=project, archived=archived)
@@ -181,7 +181,7 @@ class Client:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, limit=32*1024*1024,
             creationflags=subprocess.CREATE_NO_WINDOW,env=codex_environment())
         self.reader = asyncio.create_task(self.receive())
-        await self.rpc("initialize", {"clientInfo":{"name":"researchmate","title":"ResearchMate","version":"0.1.0"},
+        await self.rpc("initialize", {"clientInfo":{"name":"researchmate","title":"ResearchMate","version":"0.2.0"},
                                       "capabilities":{"experimentalApi":True}})
         self.write({"method":"initialized"})
 
@@ -369,7 +369,14 @@ async def run(input_pipe, output_pipe, folder):
     threading.Thread(target=read_commands,daemon=True).start()
 
     async def answer(cmd):
-        nonlocal selected
+        nonlocal selected, client
+        provider = cmd.get("provider", "codex")
+        direct = provider in ("deepseek", "openai")
+        directory = "chats-" + provider if direct else "floating-chats"
+        previous = selected
+        if direct:
+            from .providers import ApiClient
+            client = ApiClient(provider, cmd.pop("credential", ""), cmd["model"])
         try:
             target = str(UUID(cmd["threadId"])) if cmd.get("threadId") else selected
             paper=cmd.get("paper")
@@ -386,7 +393,7 @@ async def run(input_pipe, output_pipe, folder):
                 excerpt, pages, elapsed = await asyncio.to_thread(context,config.APP_DIR,paper,cmd.get("question",""))
                 snippets=[text_input(EXCERPT+excerpt)]
                 emit("chatSources",pages=pages,elapsed=elapsed)
-            if paper:
+            if paper and not direct:
                 from .paper_sense import read_json
                 if len(paper['id'])!=64 or not all(c in "0123456789abcdef" for c in paper['id']):
                     raise ValueError("无效的论文标识。")
@@ -396,9 +403,11 @@ async def run(input_pipe, output_pipe, folder):
             fresh = target is None
             pictures=image_inputs(cmd.get("images",[]))
             selected = await client.start(target, cmd.get("projectId"), cmd.get("model") or None)
-            emit("chatThread",threadId=selected)
+            if not direct:
+                emit("chatThread",threadId=selected)
             messages = []
             for file in cmd.get("files", []):
+                notes = []
                 seq = batches(file)
                 count = 0
                 while True:
@@ -407,11 +416,15 @@ async def run(input_pipe, output_pipe, folder):
                         break
                     count += 1
                     emit("chatStatus", message=f"正在阅读《{Path(file).name}》 · 第 {count} 部分")
-                    await client.turn([text_input(READ_PAPER+Path(file).name+f"（第 {count} 部分）"), *group], None)
+                    summary = await client.turn([text_input(READ_PAPER+Path(file).name+f"（第 {count} 部分）"), *group], None)
+                    if direct:
+                        notes.append(summary)
                 if not count:
                     raise ValueError("文献没有可读取的内容。")
                 emit("chatRead", name=Path(file).name)
                 messages.append(dict(role="paper", text="已读 · " + Path(file).name))
+                if notes:
+                    messages[-1]["notes"] = "\n".join(notes)[:40000]
             question = cmd.get("question","").strip()
             if pictures and not question: question="请描述图片中的内容。"
             if question:
@@ -437,12 +450,16 @@ async def run(input_pipe, output_pipe, folder):
                 except Exception:warning="研究卡保存失败，回答仍在当前对话。"
             if client.floating or (config.APP_DIR / "floating-chats" / (selected + ".jsonl")).is_file():
                 try:
-                    await asyncio.to_thread(save_chat, selected, title, messages, cmd.get("projectId"))
-                    if paper:
+                    await asyncio.to_thread(save_chat, selected, title, messages, cmd.get("projectId"), directory=directory)
+                    if direct:
+                        emit("chatThread", threadId=selected)
+                    if paper and not direct:
                         write_local(link,json.dumps(dict(thread=selected,rev=paper["rev"])).encode())
                 except OSError:
-                    warning = "浮窗历史保存失败，可在 Codex 中查看。"
-            if fresh:
+                    if direct:
+                        selected = previous
+                    warning = "保存本机历史失败。" if direct else "浮窗历史保存失败，可在 Codex 中查看。"
+            if fresh and not direct:
                 try:
                     await client.rpc("thread/name/set",dict(threadId=selected,name=title))
                 except (RuntimeError, asyncio.TimeoutError):
@@ -453,6 +470,8 @@ async def run(input_pipe, output_pipe, folder):
             raise
         except Exception as err:
             await client.close()
+            if direct:
+                selected = previous
             emit("chatError",message=str(err)[:600] or "连接超时，请重试或新建对话。")
 
     async def browse(cmd):
