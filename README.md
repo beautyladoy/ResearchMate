@@ -1,6 +1,6 @@
 ![ResearchMate, a floating research notebook for Windows](docs/banner.png)
 
-[**简体中文**](README.zh-CN.md) · [**Install for Windows x64**](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi) · [Portable ZIP](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) · [All releases](https://github.com/beautyladoy/ResearchMate/releases) · [Feedback](https://github.com/beautyladoy/ResearchMate/issues/new/choose)
+[**简体中文**](README.zh-CN.md) · [**Install for Windows x64**](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-setup-x64.msi) · [Portable ZIP](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-win-x64.zip) · [All releases](https://github.com/beautyladoy/ResearchMate/releases) · [Feedback](https://github.com/beautyladoy/ResearchMate/issues/new/choose)
 
 [![Windows build](https://github.com/beautyladoy/ResearchMate/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/beautyladoy/ResearchMate/actions/workflows/windows.yml) [![License MIT](https://img.shields.io/badge/license-MIT-6946aa)](LICENSE)
 
@@ -12,13 +12,13 @@
 
 <img src="docs/english-commands.png" width="520" alt="ResearchMate command palette with five keyboard shortcuts">
 
-## Install 0.4.0
+## Install 0.4.1
 
 Windows 10 or 11, x64, with .NET Framework 4.8 and [Microsoft WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). Python and PDFium are included. No system Python, pip or Poppler setup is needed.
 
-- **Installer** — run [ResearchMate-v0.4.0-setup-x64.msi](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi), then open ResearchMate from the desktop or Start menu. The MSI installs for your Windows account. The current build is unsigned. Check its SHA-256 against the [release checksums](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-SHA256SUMS.txt).
-- **Portable** — extract the entire [ResearchMate-v0.4.0-win-x64.zip](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) and open `ResearchMate.exe`. Keep the files together. This edition uses the same per-user data folder as the installer.
-- **Source** — [download the source archive](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-source.zip) and use the build commands below. It excludes compiled dependencies.
+- **Installer** — run [ResearchMate-v0.4.1-setup-x64.msi](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-setup-x64.msi), then open ResearchMate from the desktop or Start menu. The MSI installs for your Windows account. The current build is unsigned. Check its SHA-256 against the [release checksums](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-SHA256SUMS.txt).
+- **Portable** — extract the entire [ResearchMate-v0.4.1-win-x64.zip](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-win-x64.zip) and open `ResearchMate.exe`. Keep the files together. This edition uses the same per-user data folder as the installer.
+- **Source** — [download the source archive](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-source.zip) and use the build commands below. It excludes compiled dependencies.
 
 Open `docs/tour.html` in the extracted package for a six-step offline tour. See [release notes](CHANGELOG.md) and [privacy details](PRIVACY.md).
 

@@ -113,6 +113,13 @@ async def exercise(home, http, reopen=False, offline=False, expected_source=None
         assert await js("el('setupVersion').textContent === services.version.split('.').slice(0,2).join('.')")
         await snap('updates')
         assert await js("!el('autoCheck').checked")
+        if os.getenv("RESEARCHMATE_TEST_LIVE_UPDATE")=="1":
+            assert expected_repo=="beautyladoy/ResearchMate"
+            await js("click('checkNow')")
+            await wait("!el('checkNow').disabled && el('releaseStatus').innerText.length>0")
+            result=await js("el('releaseStatus').innerText")
+            assert "已是最新版本" in result or "发现新版本" in result, result
+            print("PASS live GitHub update check",result)
         await js("""window.setRepo=v=>{el('repository').value=v;el('repository').dispatchEvent(new Event('input'))};
           setRepo('example/../../bad');click('setupSave')""")
         await wait("!el('setupError').hidden && el('checkNow').disabled && el('openIssues').hidden")

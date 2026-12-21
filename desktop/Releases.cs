@@ -30,6 +30,11 @@ internal static class ReleaseFeed {
     }
     public static Version Get(string repo) {
         if(!Valid(repo)) throw new ArgumentException();
+        // Older Framework targets default to TLS 1.0 even on current Windows.
+        // Leave OS-managed protocols alone, upgrade legacy-only defaults.
+        var protocols=ServicePointManager.SecurityProtocol;
+        if((int)protocols!=0 && (protocols & SecurityProtocolType.Tls12)==0)
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         var req=(HttpWebRequest)WebRequest.Create("https://api.github.com/repos/"+repo+"/releases/latest");
         req.UserAgent="ResearchMate-Update-Check";
         req.Accept="application/vnd.github+json";

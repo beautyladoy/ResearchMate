@@ -19,7 +19,7 @@ Run these commands in a clean checkout of the release commit. Verify.ps1 runs se
 To refresh hashes after signing, export the exact tracked sources and use the following commands. Substitute the intended release number on future builds.
 
 ```powershell
-$prefix='ResearchMate-v0.4.0'
+$prefix='ResearchMate-v0.4.1'
 git archive --format=zip --prefix=ResearchMate/ -o "dist/$prefix-source.zip" HEAD
 Get-ChildItem "dist/$prefix-*" -File | Where-Object { $_.Extension -in '.zip','.msi' } |
     Get-FileHash -Algorithm SHA256 | ForEach-Object {

@@ -1,5 +1,11 @@
 # ResearchMate release notes
 
+## 0.4.1 · Windows update check
+
+- Fix the first GitHub release check on machines where .NET Framework defaults to legacy TLS. The app can now negotiate TLS 1.2 without a prior translation request.
+- Add an optional live update check to the desktop smoke test.
+- If 0.4.0 cannot check for updates, quit it from the tray and [download the current version](https://github.com/beautyladoy/ResearchMate/releases/latest) manually.
+
 ## 0.4.0 · First public GitHub release
 
 - [Windows installer](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi) and [portable ZIP](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) include the public update source. New installations and unconfigured 0.3 profiles can check for releases manually. Existing custom sources remain unchanged.

@@ -1,8 +1,8 @@
 ![ResearchMate 科研助手](docs/banner.png)
 
-# ResearchMate · v0.4.0
+# ResearchMate · v0.4.1
 
-[English](README.md) · [**下载 Windows 安装包**](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi) · [便携版](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) · [版本说明](CHANGELOG.md) · [反馈与建议](https://github.com/beautyladoy/ResearchMate/issues/new/choose)
+[English](README.md) · [**下载 Windows 安装包**](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-setup-x64.msi) · [便携版](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-win-x64.zip) · [版本说明](CHANGELOG.md) · [反馈与建议](https://github.com/beautyladoy/ResearchMate/issues/new/choose)
 
 一个常驻桌面的 Windows 科研助手。读论文时，可以用同一个浮窗向 Codex、DeepSeek 或 OpenAI 提问、保存带来源的灵感、安排实验和复习旧想法。项目没有语音播报模块，使用独立的程序和数据目录。
 
@@ -12,11 +12,11 @@
 
 Windows 10 / 11 x64，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。安装包和便携版内置 Python 与 PDFium，无需安装系统 Python 或 Poppler。没有配置任何模型也可以使用本机灵感和待办。
 
-**一键安装**　双击 `ResearchMate-v0.4.0-setup-x64.msi`，安装后从桌面或开始菜单启动。程序安装在当前用户的 `%LOCALAPPDATA%\ResearchMateApp`，可从 Windows 的已安装应用中卸载。卸载会保留笔记与设置。当前版本未签名。升级前请先退出托盘中的 ResearchMate。
+**一键安装**　双击 `ResearchMate-v0.4.1-setup-x64.msi`，安装后从桌面或开始菜单启动。程序安装在当前用户的 `%LOCALAPPDATA%\ResearchMateApp`，可从 Windows 的已安装应用中卸载。卸载会保留笔记与设置。当前版本未签名。升级前请先退出托盘中的 ResearchMate。
 
 **便携版**　解压整个文件夹，运行 ResearchMate.exe。保留同级的 ui、researchmate、runtime、licenses 目录和 DLL。没有安装向导，无需管理员权限。
 
-**校验和演示**　可用 PowerShell 的 `Get-FileHash` 核对 [SHA-256 校验值](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-SHA256SUMS.txt)。在安装目录或解压后的文件夹中打开 `docs/tour.html`，即可离线浏览六步演示。
+**校验和演示**　可用 PowerShell 的 `Get-FileHash` 核对 [SHA-256 校验值](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.1/ResearchMate-v0.4.1-SHA256SUMS.txt)。在安装目录或解压后的文件夹中打开 `docs/tour.html`，即可离线浏览六步演示。
 
 **从源码构建**　在项目根目录打开 PowerShell。
 
