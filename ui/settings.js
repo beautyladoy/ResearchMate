@@ -52,9 +52,10 @@ function serviceMessage(code) {
     el("autoLabel").textContent=bi("启动时自动检查更新，每天最多一次","Check on startup, at most once a day");
     el("releaseHelp").textContent=bi("仅向 GitHub 查询正式版本，不会自动下载或安装。请只填写你信任的项目仓库。","Only stable releases are queried. No automatic downloads or installs. Use a trusted repository.");
     auto.disabled=!valid;
-    el("openRelease").hidden=!valid || !result?.available;
-    el("openRelease").textContent=bi("前往 GitHub 下载 ↗","View on GitHub ↗");
-    el("releaseStatus").textContent=!name?bi("尚未绑定仓库。发布后可在这里设置。","No repository linked. Add one after publication."):
+    el("openRelease").hidden=el("openIssues").hidden=!valid;
+    el("openIssues").textContent=bi("反馈与建议 ↗","Give feedback ↗");
+    el("openRelease").textContent=bi("发布与下载 ↗","View releases ↗");
+    el("releaseStatus").textContent=!name?bi("未绑定发布仓库。","No release repository linked."):
       !valid?serviceMessage("badRepository"):!result?"":result.error==="empty"?bi("仓库不存在或没有公开的正式版本。","Repository or public release not found."):
       result.error?bi("暂时无法检查更新，请稍后重试。","Could not check for updates. Try again later."):
       result.available?bi("发现新版本 ","New version ")+"v"+result.latest:bi("已是最新版本。","Up to date.");
@@ -69,6 +70,7 @@ function serviceMessage(code) {
     checking=draft.repository;release=null;releasePanel();
     send({type:"checkRelease",repository:checking});
   };
+  el("openIssues").onclick=()=>resource("issues",draft.repository);
   el("openRelease").onclick=()=>resource("release",draft.repository);
   el("releaseTab").onclick=()=>tab("release");
   function open() {
@@ -217,6 +219,7 @@ function serviceMessage(code) {
       saving=false;box.inert=false;
       const changed=services.provider!==m.provider;
       services=m;setLanguage(m.language);
+      el("setupVersion").textContent=m.version.split(".").slice(0,2).join(".");
       document.dispatchEvent(new CustomEvent("providerChanged",{detail:{changed}}));
       if(m.saved) close();
       else if(!m.completed) open();

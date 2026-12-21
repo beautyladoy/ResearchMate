@@ -1,0 +1,28 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem / 描述可以复现的问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Public report. Remove keys, paths, private papers and chat history. 这里的内容公开可见，请隐去密钥、路径、私人文献和对话。"
+  - type: input
+    id: environment
+    attributes:
+      label: Version, package and Windows / 版本、安装方式及系统
+      placeholder: v0.4.0 · MSI · Windows 11 x64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Use a public sample if needed. 请用公开样例复现。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior / 预期与实际表现
+    validations:
+      required: true

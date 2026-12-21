@@ -1,20 +1,26 @@
-<img src="ui/mark.png" width="75" alt="ResearchMate">
+![ResearchMate, a floating research notebook for Windows](docs/banner.png)
+
+[**简体中文**](README.zh-CN.md) · [**Install for Windows x64**](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi) · [Portable ZIP](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) · [All releases](https://github.com/beautyladoy/ResearchMate/releases) · [Feedback](https://github.com/beautyladoy/ResearchMate/issues/new/choose)
+
+[![Windows build](https://github.com/beautyladoy/ResearchMate/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/beautyladoy/ResearchMate/actions/workflows/windows.yml) [![License MIT](https://img.shields.io/badge/license-MIT-6946aa)](LICENSE)
 
 # ResearchMate
 
 **A floating research notebook for Windows.** Keep a paper open while you capture a method, test an idea or ask a question about a passage.
 
-[简体中文](README.zh-CN.md) · [Feature tour](docs/tour.html) · [Release notes](CHANGELOG.md) · [Data and privacy](PRIVACY.md)
+**Work locally.** Index a PDF, save a question with its source, set a reminder and review the idea next week. Connect Codex, OpenAI or DeepSeek when you want a model's help. The toolbar speaks English and simplified Chinese.
 
 <img src="docs/english-commands.png" width="520" alt="ResearchMate command palette with five keyboard shortcuts">
 
-## Install 0.3.0
+## Install 0.4.0
 
 Windows 10 or 11, x64, with .NET Framework 4.8 and [Microsoft WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). Python and PDFium are included. No system Python, pip or Poppler setup is needed.
 
-- **Installer** — run `ResearchMate-v0.3.0-setup-x64.msi`, then open ResearchMate from the desktop or Start menu. The MSI installs for your Windows account. The current build is unsigned. Check its SHA-256 against a trusted copy of the release checksums.
-- **Portable** — extract the entire `ResearchMate-v0.3.0-win-x64.zip` and open `ResearchMate.exe`. Keep the files together. This edition uses the same per-user data folder as the installer.
-- **Source** — use the build commands below. The source archive excludes compiled dependencies.
+- **Installer** — run [ResearchMate-v0.4.0-setup-x64.msi](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi), then open ResearchMate from the desktop or Start menu. The MSI installs for your Windows account. The current build is unsigned. Check its SHA-256 against the [release checksums](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-SHA256SUMS.txt).
+- **Portable** — extract the entire [ResearchMate-v0.4.0-win-x64.zip](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) and open `ResearchMate.exe`. Keep the files together. This edition uses the same per-user data folder as the installer.
+- **Source** — [download the source archive](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-source.zip) and use the build commands below. It excludes compiled dependencies.
+
+Open `docs/tour.html` in the extracted package for a six-step offline tour. See [release notes](CHANGELOG.md) and [privacy details](PRIVACY.md).
 
 Select **English** in the welcome screen and **Set up later** to work offline. Double-click the avatar to expand or collapse the toolbar. Right-click its tray icon to quit.
 
@@ -45,7 +51,7 @@ Profiles are stored in `%LOCALAPPDATA%\ResearchMate`. Chat transcripts, notes, p
 
 ## Updates and builds
 
-Exit ResearchMate before upgrading. Under **Settings → Updates**, enter a trusted public GitHub repository as `owner/repo`. Startup checks are off by default. When enabled the app checks at most once per day, then lets you open the release page. It never downloads or runs an update automatically.
+Exit ResearchMate before upgrading. Official packages point to `beautyladoy/ResearchMate` under **Settings → Updates**. You can open the release page, give feedback, change the repository or clear it. Startup checks are off by default. When enabled the app checks at most once per day, then lets you open the release page. It never downloads or runs an update automatically.
 
 Run in PowerShell from the source root on Windows x64.
 
@@ -55,5 +61,9 @@ Run in PowerShell from the source root on Windows x64.
 ```
 
 The first build fetches pinned WebView2, CPython and pypdfium2 archives. Packaging also fetches WiX 3.14.1. The scripts check hashes before extraction. Pass `-Repository owner/repo` to embed a default update source. Read the [release guide](RELEASING.md) and [tests](tests/README.md) before distribution.
+
+## Contribute
+
+[Report a problem or propose a feature](https://github.com/beautyladoy/ResearchMate/issues/new/choose) in English or Chinese. Please keep keys and private papers out of public reports. See the [contribution guide](CONTRIBUTING.md).
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md). Independent project. No voice engine, provider account or shared API key is included.

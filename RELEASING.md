@@ -9,14 +9,17 @@ Use a clean checkout on Windows x64 with PowerShell, .NET Framework 4.8 and WebV
 5. Collect the MSI, portable ZIP, source ZIP and checksum file from dist. Use the changelog for a draft release. The packaging scripts do not publish files, create a remote or use a GitHub token.
 
 ```powershell
-.\build.ps1
-.\packaging\Package.ps1
+.\build.ps1 -Repository beautyladoy/ResearchMate
+.\packaging\Package.ps1 -Repository beautyladoy/ResearchMate
+.\packaging\Verify.ps1 -Repository beautyladoy/ResearchMate
 ```
 
-After committing, export the exact tracked sources and refresh hashes. Substitute the intended release number on future builds.
+Run these commands in a clean checkout of the release commit. Verify.ps1 runs service and update tests against the unzipped build, archives HEAD and writes the checksums. The Windows workflow runs this packaging and verification on pushes to main, version tags, pull requests and manual dispatch. Desktop smoke tests remain a separate interactive step. Artifacts from main or a tag are retained for 14 days. Publication is manual.
+
+To refresh hashes after signing, export the exact tracked sources and use the following commands. Substitute the intended release number on future builds.
 
 ```powershell
-$prefix='ResearchMate-v0.3.0'
+$prefix='ResearchMate-v0.4.0'
 git archive --format=zip --prefix=ResearchMate/ -o "dist/$prefix-source.zip" HEAD
 Get-ChildItem "dist/$prefix-*" -File | Where-Object { $_.Extension -in '.zip','.msi' } |
     Get-FileHash -Algorithm SHA256 | ForEach-Object {

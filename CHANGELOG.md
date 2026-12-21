@@ -1,5 +1,13 @@
 # ResearchMate release notes
 
+## 0.4.0 · First public GitHub release
+
+- [Windows installer](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-setup-x64.msi) and [portable ZIP](https://github.com/beautyladoy/ResearchMate/releases/download/v0.4.0/ResearchMate-v0.4.0-win-x64.zip) include the public update source. New installations and unconfigured 0.3 profiles can check for releases manually. Existing custom sources remain unchanged.
+- Open the latest release or feedback forms from Settings → Updates. Automatic checks are still opt-in.
+- Bilingual documentation, example screenshots and issue templates accompany the public MIT source. The Windows workflow tests the portable distribution, packages both editions and generates SHA-256 checksums.
+
+Quit the tray app before upgrading. Run the MSI or extract the portable ZIP to a fresh folder. Your existing ResearchMate profile stays in place. The Windows packages are unsigned.
+
 ## 0.3.0 · Windows x64
 
 - A per-user MSI adds desktop and Start menu shortcuts. Uninstall from Windows Settings. The profile remains in `%LOCALAPPDATA%\ResearchMate`.

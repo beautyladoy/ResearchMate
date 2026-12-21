@@ -15,6 +15,10 @@ internal static class ReleaseFeed {
         if(!Valid(repo)) throw new ArgumentException();
         return "https://github.com/"+repo+"/releases/latest";
     }
+    public static string Issues(string repo) {
+        if(!Valid(repo)) throw new ArgumentException();
+        return "https://github.com/"+repo+"/issues/new/choose";
+    }
     public static Version Parse(string body) {
         var data=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(body);
         Version next;
@@ -89,6 +93,7 @@ internal sealed partial class ToolbarHost {
             case "python":url="https://www.python.org/downloads/windows/";break;
             case "codex":url="https://developers.openai.com/codex/app/";break;
             case "pdf":url="https://www.tug.org/texlive/windows.html";break;
+            case "issues":if(!ReleaseFeed.Valid(repository))return;url=ReleaseFeed.Issues(repository);break;
             case "release":if(!ReleaseFeed.Valid(repository))return;url=ReleaseFeed.Page(repository);break;
             default:return;
         }

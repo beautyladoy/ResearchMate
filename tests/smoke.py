@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = Path(os.environ.get('RESEARCHMATE_TEST_APP') or ROOT / 'dist/ResearchMate/ResearchMate.exe')
 
 
-async def exercise(home, http, reopen=False, offline=False):
+async def exercise(home, http, reopen=False, offline=False, expected_source=None):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
@@ -87,6 +87,10 @@ async def exercise(home, http, reopen=False, offline=False):
             await js("click('moreTools');click('setupOpen')")
             await wait("!el('setup').hidden && !el('apiPage').hidden")
             await snap('dark-settings')
+            await js("click('releaseTab')")
+            assert await js("el('repository').value") == expected_source
+            assert await js("el('openIssues').hidden") == (not expected_source)
+            assert await js("!el('autoCheck').checked")
             await js("click('setupSkip')")
             print('PASS restart, saved setup, native theme, companion and tasks')
             return
@@ -103,14 +107,18 @@ async def exercise(home, http, reopen=False, offline=False):
         await snap('welcome')
         assert await js("el('envRows').children[1].dataset.state==='ok' && el('envRows').innerText.includes('随应用提供') && el('envRows').innerText.includes('内置')")
         await js("click('releaseTab')")
+        expected_repo=(APP.parent/'repository.txt').read_text().strip()
+        assert await js("el('repository').value") == expected_repo
+        assert await js("el('openIssues').hidden") == (not expected_repo)
+        assert await js("el('setupVersion').textContent === services.version.split('.').slice(0,2).join('.')")
         await snap('updates')
         assert await js("!el('autoCheck').checked")
         await js("""window.setRepo=v=>{el('repository').value=v;el('repository').dispatchEvent(new Event('input'))};
           setRepo('example/../../bad');click('setupSave')""")
-        await wait("!el('setupError').hidden && el('checkNow').disabled")
+        await wait("!el('setupError').hidden && el('checkNow').disabled && el('openIssues').hidden")
         await js("""setRepo('example/researchmate');click('autoCheck');
-          chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'releaseResult',repository:'example/researchmate',latest:'0.4.0',available:true}}))""")
-        assert await js("!el('openRelease').hidden && el('releaseStatus').innerText.includes('0.4.0')")
+          chrome.webview.dispatchEvent(new MessageEvent('message',{data:{type:'releaseResult',repository:'example/researchmate',latest:'0.5.0',available:true}}))""")
+        assert await js("!el('openRelease').hidden && el('releaseStatus').innerText.includes('0.5.0')")
         await js("setRepo('');click('envTab')")
         assert await js("!el('autoCheck').checked && el('autoCheck').disabled")
         await js("""window.changeLanguage=value=>{el('setupLanguage').value=value;el('setupLanguage').dispatchEvent(new Event('change'))};
@@ -223,7 +231,16 @@ async def main():
             await exercise(home,http)
             with sqlite3.connect(home/'research-ideas.sqlite3') as db:
                 assert db.execute('select count(*) from notes').fetchone()[0]==1
-            await exercise(home,http,True)
+            await exercise(home,http,True,expected_source="")
+            prefs=home/"services.json"
+            previous=json.loads(prefs.read_text(encoding="utf-8-sig"))
+            previous.pop("settingsVersion")
+            packaged=(APP.parent/"repository.txt").read_text().strip()
+            for source in ("", "another/project"):
+                previous["repository"]=source
+                prefs.write_text(json.dumps(previous),encoding="utf-8")
+                await exercise(home,http,True,expected_source=source or packaged)
+            print("PASS 0.3 migration, custom repository and explicit opt-out")
             await exercise(home/"offline",http,offline=True)
 
 if __name__=='__main__':

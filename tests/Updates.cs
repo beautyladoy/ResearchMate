@@ -9,6 +9,11 @@ class UpdateTests {
         foreach(string bad in new[]{"","./bad","test/../other","https://github.com/a/b","owner/name?token","x/y#tab"})
             if((bool)validate.Invoke(null,new object[]{bad}))throw new Exception("Untrusted repository accepted");
         if(!(bool)validate.Invoke(null,new object[]{"owner/ResearchMate"})) throw new Exception("Valid repository rejected");
+        var issues=feed.GetMethod("Issues");
+        if((string)issues.Invoke(null,new object[]{"owner/ResearchMate"})!="https://github.com/owner/ResearchMate/issues/new/choose")
+            throw new Exception("Wrong feedback link");
+        try {issues.Invoke(null,new object[]{"x/../other"});throw new Exception("Invalid feedback link");}
+        catch(TargetInvocationException e) {if(!(e.InnerException is ArgumentException))throw;}
         var v=(Version)parse.Invoke(null,new object[]{"{\"draft\":false,\"prerelease\":false,\"tag_name\":\"v0.10.0\"}"});
         if(v<=new Version(0,3,0))throw new Exception("Semantic comparison failed");
         foreach(string bad in new[]{

@@ -1,0 +1,20 @@
+name: Feature request / 功能建议
+description: Suggest a research workflow improvement / 提出科研流程改进建议
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use examples without personal or unpublished data. 请使用可公开的示例，避免披露未发表成果。"
+  - type: textarea
+    id: scenario
+    attributes:
+      label: What are you trying to do? / 想完成什么任务？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help? / 期望如何改进？
+    validations:
+      required: true

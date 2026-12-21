@@ -17,8 +17,8 @@ body:not([data-fold=full]) #setup,body:has(#setup:not([hidden])) :is(#surfaces,#
 #setup #autoCheck {width:15px;height:15px;accent-color:var(--solid);flex:none;margin:0}
 #setup #releaseHelp {font-size:12px}
 #releaseStatus {color:var(--link);font-size:12px}
-#setup :is(#openRelease,.check-item button) {padding:6px 9px;color:var(--link);background:var(--tint);font-size:12px}
-#openRelease {margin-top:9px}
+#setup :is(.release-actions button,.check-item button) {padding:6px 9px;color:var(--link);background:var(--tint);font-size:12px}
+.release-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
 #setupOpen.new-release::before {content:"";width:7px;height:7px;position:absolute;top:5px;right:9px;border-radius:50%;background:#18a986}
 .setup-head div {flex:1}
 .setup-head small {font-size:10px;font-weight:650;letter-spacing:1.4px;color:var(--link)}

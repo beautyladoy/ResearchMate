@@ -19,6 +19,7 @@ internal sealed partial class ToolbarHost
         public bool completed = false;
         public string repository = DefaultRepository();
         public bool autoCheck = false;
+        public int settingsVersion = 0;
     }
     ServiceOptions settings = new ServiceOptions();
     string OptionsFile {get {return Path.Combine(Profile,"services.json");}}
@@ -56,6 +57,10 @@ internal sealed partial class ToolbarHost
             if(File.Exists(OptionsFile)) {
                 var saved=json.Deserialize<ServiceOptions>(File.ReadAllText(OptionsFile,Utf8));
                 if(saved==null || (!Api(saved.provider) && saved.provider!="codex")) throw new ArgumentException();
+                // Only pre-0.4 unlinked profiles inherit the packaged source.
+                // Respect users who clear the field after upgrading.
+                if(saved.settingsVersion==0 && !saved.autoCheck && String.IsNullOrEmpty(saved.repository))
+                    saved.repository=DefaultRepository();
                 settings=saved;
             }
         } catch(Exception) {Post(new {type="operationError",operation="loadServices"});}
@@ -81,6 +86,7 @@ internal sealed partial class ToolbarHost
                 deepseekModel=ModelId((string)data["deepseekModel"]),
                 openaiProtected=Protect((string)data["openaiKey"],settings.openaiProtected),
                 deepseekProtected=Protect((string)data["deepseekKey"],settings.deepseekProtected),
+                settingsVersion=1,
                 repository=((string)data["repository"]??"").Trim(),
                 autoCheck=(bool)data["autoCheck"],
                 completed=true
